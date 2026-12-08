@@ -3,6 +3,7 @@ const UPLOADS_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/
 export function resolveImageUrl(src: string | null | undefined, fallback: string): string {
   if (!src) return fallback;
   if (src.startsWith('http://') || src.startsWith('https://')) return src;
+  if (src.startsWith('data:image/')) return src; // images uploaded through the admin Media library
   if (src.startsWith('/uploads/')) return `${UPLOADS_BASE}${src}`;
   if (src.startsWith('uploads/')) return `${UPLOADS_BASE}/${src}`;
   return fallback;

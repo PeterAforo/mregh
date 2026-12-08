@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { DraftingCompass, Sofa, Home, Building2, HardHat, Hammer, Landmark, ClipboardList, Armchair, Factory } from 'lucide-react';
 import { resolveImageUrl } from '@/lib/imageUrl';
+import { parseServiceContent } from '@/lib/serviceContent';
 import PageHero from '@/components/site/page/PageHero';
 import ServicesIndex, { type ServiceItem } from '@/components/site/page/ServicesIndex';
 import { ProcessSection } from '@/components/site/home/MoreSections';
@@ -50,7 +51,7 @@ async function getServices() {
       title: s.title,
       slug: s.slug,
       description: s.description || '',
-      features: s.content ? s.content.split('\n').filter(Boolean).slice(0, 6) : [],
+      features: (parseServiceContent(s.content)?.features ?? STATIC_SERVICES.find((x) => x.slug === s.slug)?.features ?? []).slice(0, 8),
       image: resolveImageUrl(s.image, `https://images.unsplash.com/photo-${STATIC_IMAGES[i % STATIC_IMAGES.length]}?w=800&q=80`),
     }));
   } catch { return null; }

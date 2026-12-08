@@ -8,9 +8,10 @@ import SplitHeading from '@/components/motion/SplitHeading';
 import Reveal from '@/components/motion/Reveal';
 import Magnetic from '@/components/motion/Magnetic';
 import { usePosts, useTestimonials } from './data';
+import { useContent } from '@/lib/siteContent';
 
 /* ---------- Process: a line draws down the page as you scroll ---------- */
-const steps = [
+const DEFAULT_STEPS = [
   { title: 'Consultation', text: 'We listen to your goals, assess the site and agree on scope, budget and timeline.' },
   { title: 'Design & Planning', text: 'Architects and engineers turn the brief into drawings, 3D visuals and approved permits.' },
   { title: 'Construction', text: 'Our site teams build to spec with strict quality, safety and progress reporting.' },
@@ -18,6 +19,8 @@ const steps = [
 ];
 
 export function ProcessSection() {
+  const c = useContent();
+  const steps = c.pairs('process_steps');
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 70%', 'end 60%'] });
   const lineScale = useTransform(scrollYProgress, [0, 1], [0, 1]);
@@ -33,7 +36,7 @@ export function ProcessSection() {
             </Reveal>
             <SplitHeading lines={['From idea', 'to *keys*']} className="font-display text-[clamp(2.34rem,4.68vw,4.29rem)] font-semibold !leading-[1.02] !text-[#0A0A0A] tracking-[-0.035em]" />
             <Reveal delay={0.2}>
-              <p className="mt-8 max-w-sm text-[#5a5a5a]">One team manages your project end to end, so you always know what happens next.</p>
+              <p className="mt-8 max-w-sm text-[#5a5a5a]">{c.text('process_intro')}</p>
             </Reveal>
           </div>
 

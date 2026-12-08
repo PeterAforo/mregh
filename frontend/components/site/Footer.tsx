@@ -6,6 +6,9 @@ import { usePathname } from 'next/navigation';
 import { ArrowUp, ArrowUpRight, Check, Facebook, Instagram, Linkedin, Loader2, Twitter } from 'lucide-react';
 import { submitContact } from '@/lib/api';
 import Magnetic from '@/components/motion/Magnetic';
+import { useContent } from '@/lib/siteContent';
+
+const telHref = (n: string) => `tel:${n.replace(/[^+\d]/g, '')}`;
 
 const services = [
   { label: 'Architectural Design', href: '/services/architectural-design' },
@@ -26,16 +29,17 @@ const quickLinks = [
 
 const projectTypes = ['Residential', 'Commercial', 'Civil / Infrastructure', 'Interior & Joinery', 'Renovation', 'Other'];
 
-// TODO: replace with MRE's real social profile URLs
-const socials = [
-  { Icon: Facebook, href: 'https://facebook.com', label: 'Facebook' },
-  { Icon: Instagram, href: 'https://instagram.com', label: 'Instagram' },
-  { Icon: Linkedin, href: 'https://linkedin.com', label: 'LinkedIn' },
-  { Icon: Twitter, href: 'https://twitter.com', label: 'Twitter' },
+// social links come from Settings → Social media; empty ones are hidden
+const SOCIALS = [
+  { Icon: Facebook, key: 'facebook_url', label: 'Facebook' },
+  { Icon: Instagram, key: 'instagram_url', label: 'Instagram' },
+  { Icon: Linkedin, key: 'linkedin_url', label: 'LinkedIn' },
+  { Icon: Twitter, key: 'twitter_url', label: 'X / Twitter' },
 ];
 
 /** Short quote form: the shortest path from "interested" to a lead (sends to the existing contact inbox in /admin). */
 function QuickQuote() {
+  const c = useContent();
   const [form, setForm] = useState({ name: '', email: '', phone: '', type: projectTypes[0], message: '' });
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
 
@@ -91,7 +95,7 @@ function QuickQuote() {
           Get my quote
           <ArrowUpRight size={16} className="transition-transform duration-300 group-hover:rotate-45" />
         </button>
-        {state === 'error' && <span className="text-sm text-brand-red">Something went wrong. Please call +233 502 210 601.</span>}
+        {state === 'error' && <span className="text-sm text-brand-red">Something went wrong. Please call {c.text('contact_phone')}.</span>}
       </div>
     </form>
   );
@@ -99,6 +103,9 @@ function QuickQuote() {
 
 export default function Footer() {
   const pathname = usePathname();
+  const c = useContent();
+  const phones = [c.text('contact_phone'), c.text('contact_phone_2')].filter(Boolean);
+  const socials = SOCIALS.map((s) => ({ ...s, href: c.text(s.key) })).filter((s) => s.href);
   const showCta = pathname !== '/contact'; // the contact page has its own form
   const toTop = () => {
     if (window.__lenis) window.__lenis.scrollTo(0, { duration: 1.6 });
@@ -118,11 +125,11 @@ export default function Footer() {
             </h2>
             <div className="mt-10 flex flex-wrap items-center gap-6">
               <Magnetic>
-                <a href="tel:+233502210601" className="inline-flex items-center gap-3 rounded-full border border-black/15 bg-white px-7 py-4 text-sm font-semibold text-[#111] transition-colors hover:border-[#111]">
-                  Call +233 502 210 601
+                <a href={telHref(c.text('contact_phone'))} className="inline-flex items-center gap-3 rounded-full border border-black/15 bg-white px-7 py-4 text-sm font-semibold text-[#111] transition-colors hover:border-[#111]">
+                  Call {c.text('contact_phone')}
                 </a>
               </Magnetic>
-              <a href="mailto:info@mregh.com" className="hover-underline text-sm font-semibold text-[#111]">info@mregh.com</a>
+              <a href={`mailto:${c.text('contact_email')}`} className="hover-underline text-sm font-semibold text-[#111]">{c.text('contact_email')}</a>
             </div>
           </div>
           <QuickQuote />
@@ -141,7 +148,7 @@ export default function Footer() {
             <p className="mb-8 max-w-xs text-sm leading-7 text-[#555]">
               Building creative communities across Ghana and West Africa since 2009. Architecture, construction and engineering under one roof.
             </p>
-            <div className="flex gap-3">
+            {socials.length > 0 && <div className="flex gap-3">
               {socials.map(({ Icon, href, label }) => (
                 <a
                   key={label}
@@ -154,7 +161,7 @@ export default function Footer() {
                   <Icon size={14} />
                 </a>
               ))}
-            </div>
+            </div>}
           </div>
 
           <div>
@@ -182,13 +189,17 @@ export default function Footer() {
           <div>
             <h6 className="mb-6 text-[12px] font-semibold uppercase tracking-[0.3em] text-brand-red">Visit us</h6>
             <address className="space-y-3 text-sm not-italic leading-7 text-[#444]">
-              <p>D75 Salamanda Close, Comm 18, Accra, Ghana</p>
+              <p>{c.lines('contact_address').join(', ')}</p>
               <p>
-                <a href="tel:+233502210601" className="hover:text-[#111]">+233 502 210 601</a>
-                <br />
-                <a href="tel:+233249116439" className="hover:text-[#111]">+233 249 116 439</a>
+                {phones.map((p) => (
+                  <a key={p} href={telHref(p)} className="block hover:text-[#111]">{p}</a>
+                ))}
               </p>
-              <p className="text-[#777]">Mon–Fri 8:00 AM – 6:00 PM<br />Sat 9:00 AM – 2:00 PM</p>
+              <p className="text-[#777]">
+                {c.lines('opening_hours').map((l) => (
+                  <span key={l} className="block">{l}</span>
+                ))}
+              </p>
             </address>
           </div>
         </div>

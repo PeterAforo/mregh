@@ -6,8 +6,7 @@ import Image from 'next/image';
 import {
   LayoutDashboard, FolderOpen, Wrench, BookOpen,
   Star, Image as ImageIcon, MessageSquare, Settings, LogOut,
-  Menu, X, ChevronRight, ExternalLink
-} from 'lucide-react';
+  Menu, X, ChevronRight, ExternalLink, Users } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import ErrorBoundary from '@/components/admin/ErrorBoundary';
@@ -18,7 +17,8 @@ const navItems = [
   { href: '/admin/services', icon: Wrench, label: 'Services' },
   { href: '/admin/blog', icon: BookOpen, label: 'Blog' },
   { href: '/admin/testimonials', icon: Star, label: 'Testimonials' },
-  { href: '/admin/hero', icon: ImageIcon, label: 'Hero Slides' },
+  { href: '/admin/team', icon: Users, label: 'Team' },
+  { href: '/admin/hero', icon: ImageIcon, label: '360° Hero Scenes' },
   { href: '/admin/messages', icon: MessageSquare, label: 'Messages' },
   { href: '/admin/media', icon: ImageIcon, label: 'Media' },
   { href: '/admin/settings', icon: Settings, label: 'Settings' },

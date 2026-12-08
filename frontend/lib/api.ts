@@ -82,6 +82,11 @@ export const adminApi = {
   updateTestimonial: (id: number, data: any) => api.put(`/testimonials/${id}`, data).then(r => r.data),
   deleteTestimonial: (id: number) => api.delete(`/testimonials/${id}`).then(r => r.data),
 
+  getTeam: () => api.get('/team').then(r => r.data),
+  createTeamMember: (data: any) => api.post('/team', data).then(r => r.data),
+  updateTeamMember: (id: number, data: any) => api.put(`/team/${id}`, data).then(r => r.data),
+  deleteTeamMember: (id: number) => api.delete(`/team/${id}`).then(r => r.data),
+
   getHeroSlides: () => api.get('/hero').then(r => r.data),
   createHeroSlide: (data: any) => api.post('/hero', data).then(r => r.data),
   updateHeroSlide: (id: number, data: any) => api.put(`/hero/${id}`, data).then(r => r.data),

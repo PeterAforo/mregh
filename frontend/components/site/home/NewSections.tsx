@@ -6,9 +6,11 @@ import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useScroll, 
 import { ArrowUpRight, Award, ClipboardCheck, PenTool, ShieldCheck } from 'lucide-react';
 import SplitHeading from '@/components/motion/SplitHeading';
 import Reveal from '@/components/motion/Reveal';
+import { useContent } from '@/lib/siteContent';
 
 /* ---------- Full-bleed image that grows from a framed card to edge-to-edge as you scroll ---------- */
 export function ScrollExpandImage() {
+  const c = useContent();
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'center center'] });
   const inset = useTransform(scrollYProgress, [0, 1], ['12%', '0%']);
@@ -31,9 +33,9 @@ export function ScrollExpandImage() {
         </motion.div>
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/10" />
         <motion.div style={{ y: textY }} className="absolute inset-x-0 bottom-0 mx-auto max-w-7xl px-6 pb-12 sm:px-8 lg:px-12 lg:pb-16">
-          <p className="mb-4 text-[12px] font-semibold uppercase tracking-[0.35em] text-white/80">Building Creative Communities</p>
+          <p className="mb-4 text-[12px] font-semibold uppercase tracking-[0.35em] text-white/80">{c.text('hero_tagline')}</p>
           <h2 className="max-w-4xl font-display text-[clamp(2.15rem,5.46vw,5.07rem)] !leading-[1.02] !text-white font-semibold tracking-[-0.035em]">
-            Designed with vision. <br className="hidden sm:block" />Built to last.
+            {c.text('banner_title')}
           </h2>
         </motion.div>
       </motion.div>
@@ -42,7 +44,7 @@ export function ScrollExpandImage() {
 }
 
 /* ---------- Sectors: big hover list with an image that follows the cursor (pattern used by top AEC firms) ---------- */
-const sectors = [
+const SECTORS = [
   { title: 'Residential', tag: 'Villas · Estates · Apartments', href: '/services/residential-construction', image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900&q=80' },
   { title: 'Commercial', tag: 'Offices · Hotels · Retail', href: '/services/commercial-construction', image: 'https://images.unsplash.com/photo-1486325212027-8081e485255e?w=900&q=80' },
   { title: 'Infrastructure', tag: 'Roads · Bridges · Drainage', href: '/services/civil-engineering', image: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=900&q=80' },
@@ -51,6 +53,8 @@ const sectors = [
 ];
 
 export function SectorsShowcase() {
+  const c = useContent();
+  const sectors = c.pairs('sectors').slice(0, SECTORS.length).map((x, i) => ({ ...SECTORS[i], title: x.title, tag: x.text }));
   const listRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
   const x = useMotionValue(0);
@@ -139,7 +143,7 @@ export function SectorsShowcase() {
 }
 
 /* ---------- Why MRE: trust pillars (taken from the live site's promises) ---------- */
-const pillars = [
+const PILLARS = [
   { Icon: Award, title: 'ISO-certified processes', text: 'Documented quality control on every stage of every build.' },
   { Icon: PenTool, title: 'Award-winning designs', text: 'Architecture and interiors that are as functional as they are beautiful.' },
   { Icon: ClipboardCheck, title: 'End-to-end management', text: 'One team from first sketch to handover, delivered on time and on budget.' },
@@ -147,6 +151,8 @@ const pillars = [
 ];
 
 export function WhyMre() {
+  const c = useContent();
+  const pillars = c.pairs('why_items').slice(0, 4).map((x, i) => ({ Icon: PILLARS[i % PILLARS.length].Icon, title: x.title, text: x.text }));
   return (
     <section className="bg-[#F2EEE8] py-24 lg:py-32">
       <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
@@ -159,7 +165,7 @@ export function WhyMre() {
             <SplitHeading lines={['Built on *trust*']} className="font-display text-[clamp(2.34rem,4.68vw,4.29rem)] font-semibold !leading-[1.02] !text-[#111111] tracking-[-0.035em]" />
           </div>
           <Reveal delay={0.15}>
-            <p className="max-w-md text-[#555]">15+ years and 150+ completed projects have taught us what clients value most: certainty.</p>
+            <p className="max-w-md text-[#555]">{c.text('why_intro')}</p>
           </Reveal>
         </div>
         <div className="grid gap-px overflow-hidden rounded-3xl border border-black/[0.06] bg-black/[0.06] sm:grid-cols-2 lg:grid-cols-4">

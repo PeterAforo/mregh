@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence, useMotionValueEvent, useScroll } from 'framer-motion';
 import { Menu, X, Phone, ArrowUpRight } from 'lucide-react';
 import Magnetic from '@/components/motion/Magnetic';
+import { useContent } from '@/lib/siteContent';
 
 const navLinks = [
   { label: 'Home', href: '/' },
@@ -17,6 +18,9 @@ const navLinks = [
 ];
 
 export default function Navbar() {
+  const c = useContent();
+  const phone = c.text('contact_phone');
+  const phoneHref = `tel:${phone.replace(/[^+\d]/g, '')}`;
   const pathname = usePathname();
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
@@ -76,8 +80,8 @@ export default function Navbar() {
                   }`}
                 >
                   <span className="relative block overflow-hidden leading-6">
-                    <span className="block transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full">{link.label}</span>
-                    <span className="absolute inset-0 block translate-y-full text-brand-red transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0">
+                    <span className="block transition-transform duration-500 group-hover:-translate-y-full">{link.label}</span>
+                    <span className="absolute inset-0 block translate-y-full text-brand-red transition-transform duration-500 group-hover:translate-y-0">
                       {link.label}
                     </span>
                   </span>
@@ -89,8 +93,8 @@ export default function Navbar() {
             </div>
 
             <div className="hidden items-center gap-6 lg:flex">
-              <a href="tel:+233502210601" className={`flex items-center gap-2 text-[14px] transition-colors ${dark ? 'text-white/80 hover:text-white' : 'text-[#111111]/70 hover:text-[#111111]'}`}>
-                <Phone size={14} className="text-brand-red" /> +233 502 210 601
+              <a href={phoneHref} className={`flex items-center gap-2 text-[14px] transition-colors ${dark ? 'text-white/80 hover:text-white' : 'text-[#111111]/70 hover:text-[#111111]'}`}>
+                <Phone size={14} className="text-brand-red" /> {phone}
               </a>
               <Magnetic>
                 <Link
@@ -137,8 +141,8 @@ export default function Navbar() {
               ))}
             </nav>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }} className="space-y-2 text-sm text-[#555]">
-              <a href="tel:+233502210601" className="block">+233 502 210 601</a>
-              <a href="mailto:info@mregh.com" className="block">info@mregh.com</a>
+              <a href={phoneHref} className="block">{phone}</a>
+              <a href={`mailto:${c.text('contact_email')}`} className="block">{c.text('contact_email')}</a>
               <Link href="/contact" className="mt-4 inline-flex items-center gap-2 rounded-full bg-brand-red px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-white">
                 Get Quote <ArrowUpRight size={14} />
               </Link>

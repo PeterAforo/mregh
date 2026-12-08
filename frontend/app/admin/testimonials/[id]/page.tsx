@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { adminApi } from '@/lib/api';
 
-const empty = { name: '', company: '', role: '', content: '', image: '', rating: 5, published: false };
+const empty = { name: '', company: '', position: '', content: '', image: '', rating: 5, published: false };
 
 export default function TestimonialForm() {
   const router = useRouter();
@@ -53,7 +53,7 @@ export default function TestimonialForm() {
           <div><label className={lbl}>Company</label><Input value={form.company} onChange={e => set('company', e.target.value)} className={inp} /></div>
         </div>
         <div className="grid sm:grid-cols-2 gap-6">
-          <div><label className={lbl}>Role / Title</label><Input value={form.role} onChange={e => set('role', e.target.value)} className={inp} /></div>
+          <div><label className={lbl}>Role / Title</label><Input value={form.position ?? ''} onChange={e => set('position', e.target.value)} className={inp} /></div>
           <div>
             <label className={lbl}>Rating (1-5)</label>
             <select value={form.rating} onChange={e => set('rating', Number(e.target.value))} className={inp}>

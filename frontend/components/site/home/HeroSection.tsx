@@ -9,6 +9,7 @@ import SplitHeading from '@/components/motion/SplitHeading';
 import Magnetic from '@/components/motion/Magnetic';
 import Counter from '@/components/motion/Counter';
 import type { PanoramaHandle, PanoScene, Hotspot } from '@/components/three/PanoramaViewer';
+import { useContent } from '@/lib/siteContent';
 
 /* ------------------------------------------------------------------
    Interactive 360° / VR hero.
@@ -24,7 +25,8 @@ import type { PanoramaHandle, PanoScene, Hotspot } from '@/components/three/Pano
 
 const PanoramaViewer = dynamic(() => import('@/components/three/PanoramaViewer'), { ssr: false });
 
-const scenes: (PanoScene & { tag: string; blurb: string; still: string })[] = [
+type Scene = PanoScene & { tag: string; blurb: string; still: string };
+const DEFAULT_SCENES: Scene[] = [
   {
     title: 'Commercial district',
     tag: 'Exterior',
@@ -65,12 +67,41 @@ const scenes: (PanoScene & { tag: string; blurb: string; still: string })[] = [
   },
 ];
 
-const stats = [
-  { to: 150, suffix: '+', label: 'Projects completed' },
-  { to: 15, suffix: '+', label: 'Years experience' },
-  { to: 500, suffix: '+', label: 'Happy clients' },
-  { to: 50, suffix: '+', label: 'Expert team' },
-];
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+const UPLOADS_BASE = API_BASE.replace('/api', '');
+const resolvePano = (src: string) =>
+  /^(https?:|data:)/.test(src) || src.startsWith('/panoramas') || src.startsWith('/pano/') ? src : `${UPLOADS_BASE}/${src.replace(/^\//, '')}`;
+
+/** 360° scenes from the CMS ("360° Hero Scenes" in the admin; marked with ctaLink '360' so old flat hero slides are ignored). Hotspots link each scene to the next and previous. */
+function useScenes(): Scene[] {
+  const [scenes, setScenes] = useState<Scene[]>(DEFAULT_SCENES);
+  useEffect(() => {
+    fetch(`${API_BASE}/hero?published=true`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data: any[]) => {
+        const list = (Array.isArray(data) ? data : []).filter((d) => d.image && d.ctaLink === '360').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        if (!list.length) return;
+        setScenes(
+          list.map((d, i) => {
+            const next = (i + 1) % list.length;
+            const prev = (i - 1 + list.length) % list.length;
+            const hotspots: Hotspot[] = list.length > 1 ? [{ id: `n${i}`, label: next === 0 ? 'Start the tour again' : list[next].title, lon: 25, lat: 6, target: next }] : [];
+            if (list.length > 2 && prev !== next) hotspots.push({ id: `p${i}`, label: `Back: ${list[prev].title}`, lon: 205, lat: 6, target: prev });
+            return {
+              title: d.title,
+              tag: d.subtitle || `Scene ${i + 1}`,
+              blurb: d.description || '',
+              src: resolvePano(d.image),
+              still: DEFAULT_SCENES[i % DEFAULT_SCENES.length].still,
+              hotspots,
+            };
+          }),
+        );
+      })
+      .catch(() => {});
+  }, []);
+  return scenes;
+}
 
 function hasWebGL() {
   try {
@@ -82,6 +113,14 @@ function hasWebGL() {
 }
 
 export default function HeroSection() {
+  const scenes = useScenes();
+  const c = useContent();
+  const stats = [
+    { to: c.num('stat_projects'), suffix: '+', label: 'Projects completed' },
+    { to: c.num('stat_years'), suffix: '+', label: 'Years experience' },
+    { to: c.num('stat_clients'), suffix: '+', label: 'Happy clients' },
+    { to: c.num('stat_team'), suffix: '+', label: 'Expert team' },
+  ];
   const sectionRef = useRef<HTMLElement>(null);
   const viewer = useRef<PanoramaHandle>(null);
   const [index, setIndex] = useState(0);
@@ -108,7 +147,13 @@ export default function HeroSection() {
   const onHotspot = (h: Hotspot) => h.target !== undefined && go(h.target);
   const enableGyro = async () => setGyroOn((await viewer.current?.enableGyro()) ?? false);
 
-  const scene = scenes[index];
+  const scene = scenes[index] ?? scenes[0];
+  const sceneKey = scenes.map((x) => x.src).join('|');
+  // when the CMS scenes arrive, restart the tour on the first one
+  useEffect(() => {
+    setIndex(0);
+    setLoaded(false);
+  }, [sceneKey]);
   const showPano = mode === 'pano';
 
   return (
@@ -132,6 +177,7 @@ export default function HeroSection() {
       {showPano && (
         <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: loaded ? 1 : 0 }} transition={{ duration: 1.2 }}>
           <PanoramaViewer
+            key={sceneKey}
             ref={viewer}
             scenes={scenes}
             index={index}
@@ -159,18 +205,18 @@ export default function HeroSection() {
         <div className="mx-auto w-full max-w-7xl px-6 pb-24 pt-16 sm:px-8 lg:px-12">
           <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, delay: 0.6 }} className="mb-6 flex items-center gap-4">
             <span className="h-px w-10 bg-white/70" />
-            <span className="text-[12px] font-semibold uppercase tracking-[0.2em] text-white/90 sm:text-[14px] sm:tracking-[0.28em]">Building Creative Communities</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.2em] text-white/90 sm:text-[14px] sm:tracking-[0.28em]">{c.text('hero_tagline')}</span>
           </motion.div>
           <SplitHeading
             as="h1"
             immediate
             delay={0.7}
-            lines={['Building', "Ghana's *future*"]}
+            lines={[c.text('hero_title_1'), c.text('hero_title_2')].filter(Boolean)}
             highlightClassName="accent-serif pr-[0.06em] text-white"
             className="max-w-4xl font-display text-[clamp(3.25rem,8vw,7.75rem)] font-semibold !leading-[0.98] tracking-[-0.04em] !text-white"
           />
           <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 1.2 }} className="mt-7 max-w-lg text-lg !leading-relaxed text-white/85 sm:text-xl">
-            World-class architecture, construction and engineering across Ghana. Look around: drag the scene to explore in 360°.
+            {c.text('hero_intro')}
           </motion.p>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 1.4 }} className="pointer-events-auto mt-9 flex flex-wrap items-center gap-4">
             <Magnetic>

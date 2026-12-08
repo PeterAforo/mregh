@@ -23,7 +23,7 @@ async function fetchApiProject(slug: string) {
     const d = await res.json();
     let imgs: string[] = [];
     try { imgs = JSON.parse(d.images || '[]'); } catch {}
-    const resolveImg = (src: string | null) => !src ? '' : src.startsWith('http') ? src : `${UPLOADS_BASE}/${src}`;
+    const resolveImg = (src: string | null) => !src ? '' : src.startsWith('http') || src.startsWith('data:') ? src : `${UPLOADS_BASE}/${src}`;
     return {
       title: d.title,
       category: d.category || 'Construction',

@@ -117,7 +117,7 @@ async function fetchApiPost(slug: string) {
     const res = await fetch(`${API_BASE}/blog/${slug}`, { cache: 'no-store' });
     if (!res.ok) return null;
     const d = await res.json();
-    const resolveImg = (src: string | null) => !src ? fallbackPost.image : src.startsWith('http') ? src : `${UPLOADS_BASE}/${src}`;
+    const resolveImg = (src: string | null) => !src ? fallbackPost.image : src.startsWith('http') || src.startsWith('data:') ? src : `${UPLOADS_BASE}/${src}`;
     return {
       title: d.title,
       excerpt: d.excerpt || '',

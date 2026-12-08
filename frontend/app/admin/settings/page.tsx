@@ -1,96 +1,123 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { Save, Loader2 } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, Loader2, Save } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { adminApi } from '@/lib/api';
+import { CONTENT_GROUPS, type Group } from '@/lib/siteContent';
 
-const defaultSettings = [
-  { key: 'site_name', label: 'Site Name', group: 'general', value: 'MRE Construction' },
-  { key: 'site_tagline', label: 'Tagline', group: 'general', value: 'Building Creative Communities' },
-  { key: 'contact_email', label: 'Contact Email', group: 'contact', value: 'info@mrerealestate.com' },
-  { key: 'contact_phone', label: 'Contact Phone', group: 'contact', value: '+233 24 000 0000' },
-  { key: 'contact_address', label: 'Address', group: 'contact', value: 'Accra, Ghana' },
-  { key: 'facebook_url', label: 'Facebook URL', group: 'social', value: '' },
-  { key: 'instagram_url', label: 'Instagram URL', group: 'social', value: '' },
-  { key: 'linkedin_url', label: 'LinkedIn URL', group: 'social', value: '' },
-  { key: 'twitter_url', label: 'Twitter/X URL', group: 'social', value: '' },
-  { key: 'meta_description', label: 'Meta Description', group: 'seo', value: 'MRE Construction – Premium construction services in Ghana.' },
-  { key: 'google_analytics', label: 'Google Analytics ID', group: 'seo', value: '' },
+/* Website content & settings. Each field is saved as a Setting (key/value) and
+   read by the public site. Empty fields keep the built-in wording; type a
+   single "-" to deliberately leave a field blank (e.g. hide a social icon). */
+const EXTRA_GROUPS: Group[] = [
+  {
+    id: 'seo',
+    label: 'Search engines',
+    description: 'Used for Google and link previews.',
+    fields: [
+      { key: 'meta_description', label: 'Site description', type: 'textarea', value: "MRE Construction: architecture, construction, engineering and interiors across Ghana since 2009." },
+      { key: 'google_analytics', label: 'Google Analytics ID', type: 'text', value: '' },
+    ],
+  },
 ];
+const GROUPS = [...CONTENT_GROUPS, ...EXTRA_GROUPS];
 
 export default function AdminSettings() {
-  const [settings, setSettings] = useState(defaultSettings);
+  const defaults = useMemo(() => Object.fromEntries(GROUPS.flatMap((g) => g.fields.map((f) => [f.key, f.value]))), []);
+  const [values, setValues] = useState<Record<string, string>>(defaults);
+  const [active, setActive] = useState(GROUPS[0].id);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    adminApi.getSettings().then((data: any[]) => {
-      if (data?.length) {
-        setSettings(prev => prev.map(s => {
-          const found = data.find((d: any) => d.key === s.key);
-          return found ? { ...s, value: found.value || s.value } : s;
-        }));
-      }
-    }).catch(() => {}).finally(() => setLoading(false));
-  }, []);
-
-  const update = (key: string, val: string) => setSettings(s => s.map(item => item.key === key ? { ...item, value: val } : item));
+    adminApi
+      .getSettings()
+      .then((data: any[]) => {
+        if (!Array.isArray(data)) return;
+        const found: Record<string, string> = {};
+        for (const d of data) if (d.key in defaults && typeof d.value === 'string') found[d.key] = d.value;
+        setValues((v) => ({ ...v, ...found }));
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [defaults]);
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      await adminApi.saveSettings(settings.map(s => ({ key: s.key, value: s.value, group: s.group })));
+      // the server rejects empty values, so blank fields are skipped (the site then uses its default)
+      const payload = GROUPS.flatMap((g) => g.fields.map((f) => ({ key: f.key, value: (values[f.key] ?? '').trim(), group: g.id, type: f.type }))).filter((s) => s.value !== '');
+      await adminApi.saveSettings(payload);
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
-    } catch { alert('Save failed.'); } finally { setSaving(false); }
+    } catch {
+      alert('Save failed. Please check you are still logged in and try again.');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const groups = [
-    { id: 'general', label: 'General' },
-    { id: 'contact', label: 'Contact Info' },
-    { id: 'social', label: 'Social Links' },
-    { id: 'seo', label: 'SEO' },
-  ];
-
-  const inp = "w-full bg-white border border-slate-200 text-charcoal px-4 py-2.5 text-sm focus:border-brand-red focus:outline-none transition-colors";
-  const lbl = "text-slate-600 text-sm block mb-1.5";
+  const inp = 'w-full bg-white border border-slate-200 text-charcoal px-4 py-2.5 text-sm focus:border-brand-red focus:outline-none transition-colors rounded-md';
+  const group = GROUPS.find((g) => g.id === active)!;
 
   if (loading) return <div className="flex items-center justify-center py-16"><Loader2 size={32} className="text-brand-red animate-spin" /></div>;
 
   return (
-    <div className="max-w-3xl">
-      <div className="flex items-center justify-between mb-8">
-        <h2 className="text-xl font-black font-display text-charcoal">Site Settings</h2>
+    <div className="max-w-5xl">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-black font-display text-charcoal">Website content &amp; settings</h2>
+          <p className="mt-1 text-sm text-slate-500">Changes appear on the website as soon as you save. Leave a field empty to use the original wording.</p>
+        </div>
         <Button onClick={handleSave} disabled={saving} className="btn-primary">
-          <Save size={16} />{saved ? 'Saved!' : saving ? 'Saving...' : 'Save Settings'}
+          {saved ? <Check size={16} /> : <Save size={16} />}
+          {saving ? 'Saving...' : saved ? 'Saved' : 'Save all changes'}
         </Button>
       </div>
-      <div className="space-y-8">
-        {groups.map(group => {
-          const groupItems = settings.filter(s => s.group === group.id);
-          return (
-            <Card key={group.id} className="bg-white border-slate-200">
-              <CardContent className="p-6">
-              <h3 className="text-charcoal font-bold text-sm uppercase tracking-wider mb-6 pb-4 border-b border-slate-200">{group.label}</h3>
-              <div className="space-y-5">
-                {groupItems.map(item => (
-                  <div key={item.key}>
-                    <label className={lbl}>{item.label}</label>
-                    {item.key === 'meta_description' || item.key === 'contact_address' ? (
-                      <textarea rows={3} value={item.value} onChange={e => update(item.key, e.target.value)} className={inp + ' resize-none'} />
-                    ) : (
-                      <input type={item.key.includes('url') ? 'url' : item.key.includes('email') ? 'email' : 'text'}
-                        value={item.value} onChange={e => update(item.key, e.target.value)} className={inp} />
-                    )}
-                  </div>
-                ))}
-              </div>
-              </CardContent>
-            </Card>
-          );
-        })}
+
+      <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
+        <nav className="flex gap-2 overflow-x-auto lg:flex-col">
+          {GROUPS.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => setActive(g.id)}
+              className={`whitespace-nowrap rounded-md px-4 py-2.5 text-left text-sm font-medium transition-colors ${active === g.id ? 'bg-brand-red text-white' : 'bg-white text-slate-600 border border-slate-200 hover:border-brand-red hover:text-brand-red'}`}
+            >
+              {g.label}
+            </button>
+          ))}
+        </nav>
+
+        <Card className="bg-white border-slate-200 p-6 lg:p-8">
+          <h3 className="text-charcoal font-bold text-base">{group.label}</h3>
+          <p className="mt-1 mb-6 border-b border-slate-200 pb-4 text-sm text-slate-500">{group.description}</p>
+          <div className="space-y-6">
+            {group.fields.map((f) => {
+              const long = f.type === 'textarea' || f.type === 'list';
+              const rows = f.type === 'list' ? Math.max(4, (values[f.key] ?? '').split('\n').length + 1) : 3;
+              return (
+                <div key={f.key}>
+                  <label htmlFor={f.key} className="mb-1.5 block text-sm text-slate-700">{f.label}</label>
+                  {long ? (
+                    <textarea id={f.key} rows={rows} value={values[f.key] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} placeholder={f.value} className={inp + ' resize-y'} />
+                  ) : (
+                    <input
+                      id={f.key}
+                      type={f.type === 'number' ? 'number' : f.type === 'email' ? 'email' : f.type === 'url' ? 'url' : 'text'}
+                      value={values[f.key] ?? ''}
+                      onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+                      placeholder={f.value}
+                      className={inp}
+                    />
+                  )}
+                  {f.help && <p className="mt-1 text-xs text-slate-400">{f.help}</p>}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
       </div>
     </div>
   );

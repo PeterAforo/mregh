@@ -1,15 +1,17 @@
 'use client';
 import Counter from '@/components/motion/Counter';
 import Reveal from '@/components/motion/Reveal';
+import { useContent } from '@/lib/siteContent';
 
-const stats = [
-  { to: 150, suffix: '+', label: 'Projects completed' },
-  { to: 15, suffix: '+', label: 'Years of experience' },
-  { to: 500, suffix: '+', label: 'Happy clients' },
-  { to: 50, suffix: '+', label: 'Professionals' },
-];
 
 export default function StatsBand() {
+  const c = useContent();
+  const stats = [
+    { to: c.num('stat_projects'), suffix: '+', label: 'Projects completed' },
+    { to: c.num('stat_years'), suffix: '+', label: 'Years of experience' },
+    { to: c.num('stat_clients'), suffix: '+', label: 'Happy clients' },
+    { to: c.num('stat_team'), suffix: '+', label: 'Professionals' },
+  ];
   return (
     <section className="bg-[#FAF8F5] pt-16 lg:pt-24">
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-y-10 px-6 sm:px-8 lg:grid-cols-4 lg:px-12">

@@ -5,15 +5,11 @@ import { ArrowRight, CheckCircle2, Clock, Mail, MapPin, Phone } from 'lucide-rea
 import { submitContact } from '@/lib/api';
 import PageHero from '@/components/site/page/PageHero';
 import Reveal from '@/components/motion/Reveal';
+import { useContent } from '@/lib/siteContent';
+
+type Line = { text: string; href?: string };
 
 const TOPICS = ['New build', 'Architectural design', 'Interior design', 'Renovation', 'Civil engineering', 'Real estate advice', 'Something else'];
-
-const details = [
-  { Icon: Phone, title: 'Call us', lines: [{ text: '+233 502 210 601', href: 'tel:+233502210601' }, { text: '+233 249 116 439', href: 'tel:+233249116439' }] },
-  { Icon: Mail, title: 'Email us', lines: [{ text: 'info@mregh.com', href: 'mailto:info@mregh.com' }, { text: 'contact@mregh.com', href: 'mailto:contact@mregh.com' }] },
-  { Icon: MapPin, title: 'Visit us', lines: [{ text: 'D75 Salamanda Close, Comm 18' }, { text: 'Accra, Ghana' }] },
-  { Icon: Clock, title: 'Opening hours', lines: [{ text: 'Mon–Fri 8:00 AM – 6:00 PM' }, { text: 'Sat 9:00 AM – 2:00 PM' }] },
-];
 
 const field =
   'peer w-full rounded-xl border border-black/10 bg-[#FAF8F5] px-5 pb-3 pt-7 text-[16px] text-[#111] outline-none transition-colors placeholder:text-transparent focus:border-[#111] focus:bg-white';
@@ -21,6 +17,15 @@ const label =
   'pointer-events-none absolute left-5 top-2.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#888] transition-all peer-placeholder-shown:top-[1.15rem] peer-placeholder-shown:text-[15px] peer-placeholder-shown:normal-case peer-placeholder-shown:tracking-normal peer-focus:top-2.5 peer-focus:text-[12px] peer-focus:uppercase peer-focus:tracking-[0.14em]';
 
 export default function ContactPage() {
+  const c = useContent();
+  const tel = (n: string): Line => ({ text: n, href: `tel:${n.replace(/[^+\d]/g, '')}` });
+  const mail = (e: string): Line => ({ text: e, href: `mailto:${e}` });
+  const details: { Icon: typeof Phone; title: string; lines: Line[] }[] = [
+    { Icon: Phone, title: 'Call us', lines: [c.text('contact_phone'), c.text('contact_phone_2')].filter(Boolean).map(tel) },
+    { Icon: Mail, title: 'Email us', lines: [c.text('contact_email'), c.text('contact_email_2')].filter(Boolean).map(mail) },
+    { Icon: MapPin, title: 'Visit us', lines: c.lines('contact_address').map((t) => ({ text: t })) },
+    { Icon: Clock, title: 'Opening hours', lines: c.lines('opening_hours').map((t) => ({ text: t })) },
+  ].filter((d) => d.lines.length > 0);
   const empty = { name: '', email: '', phone: '', subject: TOPICS[0], message: '' };
   const [form, setForm] = useState(empty);
   const [loading, setLoading] = useState(false);
@@ -36,7 +41,7 @@ export default function ContactPage() {
       setSuccess(true);
       setForm(empty);
     } catch {
-      setError('Sorry, your message could not be sent. Please try again, or call us on +233 502 210 601.');
+      setError('Sorry, your message could not be sent. Please try again, or call us on ' + c.text('contact_phone') + '.');
     } finally {
       setLoading(false);
     }
@@ -61,7 +66,7 @@ export default function ContactPage() {
                   <div>
                     <h2 className="text-[13px] font-semibold uppercase tracking-[0.2em] !text-[#888]">{title}</h2>
                     {lines.map((l) =>
-                      'href' in l && l.href ? (
+                      l.href ? (
                         <a key={l.text} href={l.href} className="mt-1.5 block font-display text-xl font-medium tracking-[-0.02em] text-[#111] transition-colors hover:text-brand-red">{l.text}</a>
                       ) : (
                         <p key={l.text} className="mt-1.5 font-display text-xl font-medium tracking-[-0.02em] text-[#111]">{l.text}</p>

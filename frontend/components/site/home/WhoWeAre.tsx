@@ -8,6 +8,7 @@ import SplitHeading from '@/components/motion/SplitHeading';
 import Reveal from '@/components/motion/Reveal';
 import Counter from '@/components/motion/Counter';
 import { useTeam } from './data';
+import { useContent } from '@/lib/siteContent';
 
 /* ------------------------------------------------------------------
    "Who we are": a fuller company introduction.
@@ -19,10 +20,7 @@ import { useTeam } from './data';
    NOTE: mission, vision and values copy are drafts for MRE to confirm.
    ------------------------------------------------------------------ */
 
-const MANIFESTO =
-  'We believe great buildings do more than stand. They shape how people live, work and come together. That is why every MRE project is designed, engineered and finished by one accountable team.';
-
-const tabs = [
+const TABS = [
   {
     key: 'story',
     label: 'Our story',
@@ -53,7 +51,7 @@ const tabs = [
   },
 ];
 
-const disciplines = [
+const DISCIPLINES = [
   { icon: Compass, title: 'Architects', text: 'Concept, planning approvals and detailed design that balance beauty with buildability.' },
   { icon: HardHat, title: 'Engineers', text: 'Structural and civil engineering for safe, durable buildings and infrastructure.' },
   { icon: Sofa, title: 'Interior designers', text: 'Interiors, bespoke furniture and joinery that complete the space.' },
@@ -70,10 +68,10 @@ function ManifestoWord({ word, i, total, progress }: { word: string; i: number; 
   );
 }
 
-function Manifesto() {
+function Manifesto({ text }: { text: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 85%', 'end 45%'] });
-  const words = MANIFESTO.split(' ');
+  const words = text.split(/\s+/).filter(Boolean);
   return (
     <p ref={ref} className="font-display text-[clamp(1.75rem,3.6vw,3.25rem)] font-medium !leading-[1.18] tracking-[-0.03em] text-[#111]">
       {words.map((w, i) => (
@@ -90,6 +88,10 @@ export default function WhoWeAre({ showTeam = true }: { showTeam?: boolean }) {
   const ySmall = useTransform(scrollYProgress, [0, 1], [140, -100]);
   const [tab, setTab] = useState(0);
   const team = useTeam();
+  const c = useContent();
+  // tab text comes from the CMS; photos stay in a fixed order
+  const tabs = TABS.map((t) => ({ ...t, title: c.text(`${t.key}_title`) || t.title, body: c.text(`${t.key}_text`) || t.body }));
+  const disciplines = c.pairs('disciplines').slice(0, 4).map((d, i) => ({ icon: DISCIPLINES[i % DISCIPLINES.length].icon, title: d.title, text: d.text }));
 
   return (
     <section id="who-we-are" className="relative overflow-hidden bg-[#FAF8F5] py-28 lg:py-40">
@@ -107,17 +109,17 @@ export default function WhoWeAre({ showTeam = true }: { showTeam?: boolean }) {
             />
             <Reveal delay={0.2}>
               <p className="mt-8 text-lg !leading-relaxed text-[#3d3d3d] sm:text-xl">
-                Founded in 2009 in Accra, MRE Construction is a multidisciplinary team of architects, engineers, interior designers and project managers delivering homes, workplaces and infrastructure across Ghana.
+                {c.text('about_intro')}
               </p>
               <p className="mt-5 text-[17px] !leading-relaxed text-[#5a5a5a]">
-                Because design, construction and interiors happen under one roof, our clients deal with one accountable partner, and every decision is made with the finished building in mind.
+                {c.text('about_more')}
               </p>
             </Reveal>
             <Reveal delay={0.3} className="mt-10 grid grid-cols-3 gap-6 border-t border-black/10 pt-8">
               {[
-                { to: 15, suffix: '+', label: 'Years of experience' },
-                { to: 150, suffix: '+', label: 'Projects delivered' },
-                { to: 50, suffix: '+', label: 'Professionals' },
+                { to: c.num('stat_years'), suffix: '+', label: 'Years of experience' },
+                { to: c.num('stat_projects'), suffix: '+', label: 'Projects delivered' },
+                { to: c.num('stat_team'), suffix: '+', label: 'Professionals' },
               ].map((s) => (
                 <div key={s.label}>
                   <Counter to={s.to} suffix={s.suffix} className="block font-display text-3xl font-semibold leading-none tracking-[-0.03em] text-[#111] lg:text-4xl" />
@@ -161,7 +163,7 @@ export default function WhoWeAre({ showTeam = true }: { showTeam?: boolean }) {
             >
               <div className="flex h-32 w-32 flex-col items-center justify-center rounded-full border-[6px] border-[#FAF8F5] bg-brand-red text-center text-white shadow-2xl sm:h-36 sm:w-36">
                 <span className="text-[12px] uppercase tracking-[0.2em] text-white/80">Since</span>
-                <span className="font-display text-4xl font-semibold leading-none tracking-[-0.035em]">2009</span>
+                <span className="font-display text-4xl font-semibold leading-none tracking-[-0.035em]">{c.text('founded_year')}</span>
                 <span className="mt-1 text-[12px] uppercase tracking-[0.2em] text-white/80">Accra</span>
               </div>
             </motion.div>
@@ -170,7 +172,7 @@ export default function WhoWeAre({ showTeam = true }: { showTeam?: boolean }) {
 
         {/* 2. manifesto */}
         <div className="mx-auto mt-32 max-w-5xl lg:mt-44">
-          <Manifesto />
+          <Manifesto text={c.text('manifesto')} />
         </div>
 
         {/* 3. story / mission / vision / values */}
