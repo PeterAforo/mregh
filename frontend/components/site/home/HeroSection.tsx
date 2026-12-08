@@ -1,0 +1,306 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import Image from 'next/image';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, Hand, Smartphone, Glasses, Maximize2, Minimize2, ChevronLeft, ChevronRight } from 'lucide-react';
+import SplitHeading from '@/components/motion/SplitHeading';
+import Magnetic from '@/components/motion/Magnetic';
+import Counter from '@/components/motion/Counter';
+import type { PanoramaHandle, PanoScene, Hotspot } from '@/components/three/PanoramaViewer';
+
+/* ------------------------------------------------------------------
+   Interactive 360° / VR hero.
+   Visitors drag (or tilt their phone) to look around full 360° scenes,
+   jump between spaces with on-scene hotspots or the scene chips, and
+   step inside with a VR headset where WebXR is available.
+
+   Scenes: drop your own equirectangular 360° photos (2:1, e.g. from an
+   Insta360 or a phone's panorama mode) into /public/panoramas and point
+   `src` at them. Until then, CC0 panoramas from Poly Haven are used,
+   served through the /pano proxy in next.config.mjs.
+   ------------------------------------------------------------------ */
+
+const PanoramaViewer = dynamic(() => import('@/components/three/PanoramaViewer'), { ssr: false });
+
+const scenes: (PanoScene & { tag: string; blurb: string; still: string })[] = [
+  {
+    title: 'Commercial district',
+    tag: 'Exterior',
+    blurb: 'Glass-and-steel commercial towers: the kind of landmark projects we design and build.',
+    src: '/pano/potsdamer_platz.jpg',
+    still: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=2000&q=80',
+    hotspots: [{ id: 'to-shell', label: 'Step inside the structure', lon: 25, lat: 6, target: 1 }],
+  },
+  {
+    title: 'Structure in progress',
+    tag: 'Construction',
+    blurb: 'Open shell, exposed frame: where engineering rigour and site supervision matter most.',
+    src: '/pano/empty_warehouse_01.jpg',
+    still: 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=2000&q=80',
+    hotspots: [
+      { id: 'to-living', label: 'See the finished interior', lon: 20, lat: 6, target: 2 },
+      { id: 'back-ext', label: 'Back outside', lon: 180, lat: 6, target: 0 },
+    ],
+  },
+  {
+    title: 'Living space',
+    tag: 'Interior',
+    blurb: 'Light-filled residential interiors, designed and finished by our in-house team.',
+    src: '/pano/lebombo.jpg',
+    still: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=2000&q=80',
+    hotspots: [
+      { id: 'to-hotel', label: 'Visit the hotel suite', lon: 25, lat: 6, target: 3 },
+      { id: 'back-shell', label: 'Back to the structure', lon: 240, lat: 6, target: 1 },
+    ],
+  },
+  {
+    title: 'Hotel suite',
+    tag: 'Hospitality',
+    blurb: 'Hospitality fit-outs with the detailing and durability guests notice.',
+    src: '/pano/hotel_room.jpg',
+    still: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=2000&q=80',
+    hotspots: [{ id: 'back-start', label: 'Start the tour again', lon: 25, lat: 6, target: 0 }],
+  },
+];
+
+const stats = [
+  { to: 150, suffix: '+', label: 'Projects completed' },
+  { to: 15, suffix: '+', label: 'Years experience' },
+  { to: 500, suffix: '+', label: 'Happy clients' },
+  { to: 50, suffix: '+', label: 'Expert team' },
+];
+
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
+export default function HeroSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const viewer = useRef<PanoramaHandle>(null);
+  const [index, setIndex] = useState(0);
+  const [mode, setMode] = useState<'pending' | 'pano' | 'still'>('pending');
+  const [loaded, setLoaded] = useState(false);
+  const [active, setActive] = useState(true);
+  const [vr, setVr] = useState(false);
+  const [touch, setTouch] = useState(false);
+  const [gyroOn, setGyroOn] = useState(false);
+  const [interacted, setInteracted] = useState(false);
+  const [explore, setExplore] = useState(false); // hides the headline so the scene can be seen
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    setMode(hasWebGL() ? 'pano' : 'still');
+    setTouch(window.matchMedia('(pointer: coarse)').matches);
+    setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const io = new IntersectionObserver(([e]) => setActive(e.isIntersecting), { threshold: 0.02 });
+    if (sectionRef.current) io.observe(sectionRef.current);
+    return () => io.disconnect();
+  }, []);
+
+  const go = (i: number) => setIndex((i + scenes.length) % scenes.length);
+  const onHotspot = (h: Hotspot) => h.target !== undefined && go(h.target);
+  const enableGyro = async () => setGyroOn((await viewer.current?.enableGyro()) ?? false);
+
+  const scene = scenes[index];
+  const showPano = mode === 'pano';
+
+  return (
+    <section
+      ref={sectionRef}
+      id="hero"
+      className="relative h-[100svh] min-h-[640px] overflow-hidden bg-[#1a1a1a]"
+      onPointerDown={() => setInteracted(true)}
+    >
+      {/* still image: shown while the 360° scene loads, or as the fallback */}
+      <AnimatePresence initial={false}>
+        {(!showPano || !loaded) && (
+          <motion.div key={`still-${index}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0">
+            <motion.div className="absolute inset-0" initial={{ scale: 1.12 }} animate={{ scale: 1 }} transition={{ duration: 12, ease: 'linear' }}>
+              <Image src={scene.still} alt={scene.title} fill priority sizes="100vw" className="object-cover" />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {showPano && (
+        <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: loaded ? 1 : 0 }} transition={{ duration: 1.2 }}>
+          <PanoramaViewer
+            ref={viewer}
+            scenes={scenes}
+            index={index}
+            reducedMotion={reduced}
+            active={active}
+            onHotspot={onHotspot}
+            onLoaded={() => setLoaded(true)}
+            onError={() => setMode('still')}
+            onVRSupport={setVr}
+          />
+        </motion.div>
+      )}
+
+      {/* legibility gradients (never block dragging) */}
+      <div aria-hidden className={`pointer-events-none absolute inset-0 bg-gradient-to-r from-black/70 via-black/25 to-transparent transition-opacity duration-700 ${explore ? 'opacity-0' : 'opacity-100'}`} />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-black/70 to-transparent" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/50 to-transparent" />
+
+      {/* headline */}
+      <motion.div
+        animate={{ opacity: explore ? 0 : 1, x: explore ? -40 : 0 }}
+        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+        className="pointer-events-none absolute inset-0 z-10 flex items-center"
+      >
+        <div className="mx-auto w-full max-w-7xl px-6 pb-24 pt-16 sm:px-8 lg:px-12">
+          <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, delay: 0.6 }} className="mb-6 flex items-center gap-4">
+            <span className="h-px w-10 bg-white/70" />
+            <span className="text-[12px] font-semibold uppercase tracking-[0.2em] text-white/90 sm:text-[14px] sm:tracking-[0.28em]">Building Creative Communities</span>
+          </motion.div>
+          <SplitHeading
+            as="h1"
+            immediate
+            delay={0.7}
+            lines={['Building', "Ghana's *future*"]}
+            highlightClassName="accent-serif pr-[0.06em] text-white"
+            className="max-w-4xl font-display text-[clamp(3.25rem,8vw,7.75rem)] font-semibold !leading-[0.98] tracking-[-0.04em] !text-white"
+          />
+          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 1.2 }} className="mt-7 max-w-lg text-lg !leading-relaxed text-white/85 sm:text-xl">
+            World-class architecture, construction and engineering across Ghana. Look around: drag the scene to explore in 360°.
+          </motion.p>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 1.4 }} className="pointer-events-auto mt-9 flex flex-wrap items-center gap-4">
+            <Magnetic>
+              <Link href="/projects" className="group inline-flex items-center gap-3 rounded-full bg-brand-red px-8 py-4 text-[15px] font-semibold text-white transition-colors hover:bg-white hover:text-[#111]">
+                Explore our projects <ArrowRight size={17} className="transition-transform duration-300 group-hover:translate-x-1" />
+              </Link>
+            </Magnetic>
+            {showPano && (
+              <button
+                type="button"
+                onClick={() => setExplore(true)}
+                className="inline-flex items-center gap-2.5 rounded-full border border-white/45 bg-white/10 px-7 py-4 text-[15px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#111]"
+              >
+                <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-red opacity-75 motion-reduce:hidden" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand-red" /></span>
+                Take the 360° tour
+              </button>
+            )}
+          </motion.div>
+        </div>
+      </motion.div>
+
+      {/* drag hint */}
+      <AnimatePresence>
+        {showPano && loaded && !interacted && !gyroOn && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ delay: 1.5 }}
+            className="pointer-events-none absolute left-1/2 top-[22%] z-10 hidden -translate-x-1/2 items-center gap-3 rounded-full bg-black/40 px-5 py-3 text-[14px] font-medium text-white backdrop-blur-md md:flex lg:left-[68%]"
+          >
+            <motion.span animate={{ x: [-6, 6, -6] }} transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}>
+              <Hand size={18} />
+            </motion.span>
+            Drag to look around
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* tour panel: current scene + controls */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-[104px] z-20 lg:bottom-[124px]">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:px-12">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={index}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: explore ? 1 : 0, y: explore ? 0 : 16 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.5 }}
+              className="max-w-md"
+              aria-live="polite"
+            >
+              <div className="text-[14px] font-semibold uppercase tracking-[0.2em] text-white/70">
+                {String(index + 1).padStart(2, '0')} / {String(scenes.length).padStart(2, '0')} · {scene.tag}
+              </div>
+              <h2 className="mt-2 font-display text-[clamp(2rem,4.5vw,3.75rem)] font-semibold !leading-none tracking-[-0.04em] !text-white">{scene.title}</h2>
+              <p className="mt-3 text-[16px] text-white/80">{scene.blurb}</p>
+            </motion.div>
+          </AnimatePresence>
+
+          <div className={`pointer-events-auto flex-wrap items-center gap-2 ${explore ? 'flex' : 'hidden lg:flex'}`}>
+            <button type="button" aria-label="Previous scene" onClick={() => go(index - 1)} className="grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#111]">
+              <ChevronLeft size={18} />
+            </button>
+            <div className="hidden gap-1.5 rounded-full bg-black/30 p-1.5 backdrop-blur-md sm:flex">
+              {scenes.map((s, i) => (
+                <button
+                  key={s.title}
+                  type="button"
+                  onClick={() => {
+                    go(i);
+                    setExplore(true);
+                  }}
+                  aria-pressed={i === index}
+                  className={`rounded-full px-4 py-2 text-[14px] font-semibold transition-colors ${i === index ? 'bg-white text-[#111]' : 'text-white/80 hover:text-white'}`}
+                >
+                  {s.tag}
+                </button>
+              ))}
+            </div>
+            <button type="button" aria-label="Next scene" onClick={() => go(index + 1)} className="grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#111]">
+              <ChevronRight size={18} />
+            </button>
+
+            {showPano && (
+              <>
+                <span className="mx-1 hidden h-6 w-px bg-white/25 sm:block" />
+                <button
+                  type="button"
+                  onClick={() => setExplore((v) => !v)}
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-white/15 px-4 text-[14px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#111]"
+                >
+                  {explore ? <Minimize2 size={16} /> : <Maximize2 size={16} />} {explore ? 'Show intro' : 'Explore'}
+                </button>
+                {touch && (
+                  <button
+                    type="button"
+                    onClick={enableGyro}
+                    aria-pressed={gyroOn}
+                    className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-semibold backdrop-blur-md transition-colors ${gyroOn ? 'bg-white text-[#111]' : 'bg-white/15 text-white hover:bg-white hover:text-[#111]'}`}
+                  >
+                    <Smartphone size={16} /> {gyroOn ? 'Motion on' : 'Use motion'}
+                  </button>
+                )}
+                {vr && (
+                  <button
+                    type="button"
+                    onClick={() => viewer.current?.enterVR()}
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-brand-red px-4 text-[14px] font-semibold text-white transition-colors hover:bg-white hover:text-[#111]"
+                  >
+                    <Glasses size={16} /> Enter VR
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* stats */}
+      <div className="absolute inset-x-0 bottom-0 z-20 border-t border-white/15 bg-black/30 backdrop-blur-md">
+        <div className="mx-auto grid max-w-7xl grid-cols-4 px-6 sm:px-8 lg:px-12">
+          {stats.map((s, i) => (
+            <div key={s.label} className={`py-4 lg:py-6 ${i > 0 ? 'border-l border-white/15 pl-3 sm:pl-6 lg:pl-8' : ''}`}>
+              <Counter to={s.to} suffix={s.suffix} className="block font-display text-2xl font-semibold leading-none tracking-[-0.03em] text-white sm:text-3xl lg:text-[2.75rem]" />
+              <span className="mt-1.5 block text-[12px] leading-4 text-white/70 sm:text-[14px]">{s.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

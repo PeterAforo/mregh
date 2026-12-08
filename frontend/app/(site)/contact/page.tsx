@@ -1,12 +1,28 @@
 'use client';
 import { useState } from 'react';
-import Image from 'next/image';
-import { motion } from 'framer-motion';
-import { MapPin, Phone, Mail, Clock, Send, CheckCircle2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, CheckCircle2, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { submitContact } from '@/lib/api';
+import PageHero from '@/components/site/page/PageHero';
+import Reveal from '@/components/motion/Reveal';
+
+const TOPICS = ['New build', 'Architectural design', 'Interior design', 'Renovation', 'Civil engineering', 'Real estate advice', 'Something else'];
+
+const details = [
+  { Icon: Phone, title: 'Call us', lines: [{ text: '+233 502 210 601', href: 'tel:+233502210601' }, { text: '+233 249 116 439', href: 'tel:+233249116439' }] },
+  { Icon: Mail, title: 'Email us', lines: [{ text: 'info@mregh.com', href: 'mailto:info@mregh.com' }, { text: 'contact@mregh.com', href: 'mailto:contact@mregh.com' }] },
+  { Icon: MapPin, title: 'Visit us', lines: [{ text: 'D75 Salamanda Close, Comm 18' }, { text: 'Accra, Ghana' }] },
+  { Icon: Clock, title: 'Opening hours', lines: [{ text: 'Mon–Fri 8:00 AM – 6:00 PM' }, { text: 'Sat 9:00 AM – 2:00 PM' }] },
+];
+
+const field =
+  'peer w-full rounded-xl border border-black/10 bg-[#FAF8F5] px-5 pb-3 pt-7 text-[16px] text-[#111] outline-none transition-colors placeholder:text-transparent focus:border-[#111] focus:bg-white';
+const label =
+  'pointer-events-none absolute left-5 top-2.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#888] transition-all peer-placeholder-shown:top-[1.15rem] peer-placeholder-shown:text-[15px] peer-placeholder-shown:normal-case peer-placeholder-shown:tracking-normal peer-focus:top-2.5 peer-focus:text-[12px] peer-focus:uppercase peer-focus:tracking-[0.14em]';
 
 export default function ContactPage() {
-  const [form, setForm] = useState({ name: '', email: '', phone: '', subject: '', message: '' });
+  const empty = { name: '', email: '', phone: '', subject: TOPICS[0], message: '' };
+  const [form, setForm] = useState(empty);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
@@ -16,156 +32,119 @@ export default function ContactPage() {
     setLoading(true);
     setError('');
     try {
-      await submitContact(form);
+      await submitContact({ ...form, phone: form.phone || undefined, subject: `Enquiry: ${form.subject}` });
       setSuccess(true);
-      setForm({ name: '', email: '', phone: '', subject: '', message: '' });
+      setForm(empty);
     } catch {
-      setError('Failed to send message. Please try again.');
+      setError('Sorry, your message could not be sent. Please try again, or call us on +233 502 210 601.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="pt-20">
-      {/* Hero */}
-      <section className="relative h-64 overflow-hidden">
-        <Image src="https://images.unsplash.com/photo-1497366216548-37526070297c?w=1920&q=80" alt="Contact Us" fill sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/90 to-black/60" />
-        <div className="absolute left-0 top-0 bottom-0 w-1 bg-brand-red" />
-        <div className="relative h-full flex items-center">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="h-px w-12 bg-brand-red" />
-              <span className="text-brand-red text-sm font-semibold uppercase tracking-widest">Contact Us</span>
-            </div>
-            <h1 className="text-5xl font-black font-display text-white">Get In Touch</h1>
-          </div>
-        </div>
-      </section>
+    <>
+      <PageHero
+        eyebrow="Contact"
+        lines={["Let's build", 'something *great*']}
+        intro="Tell us about your project, big or small. We'll get back to you within one working day with next steps."
+      />
 
-      <section className="section-padding bg-dark-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-16">
-            {/* Contact Info */}
-            <div>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="h-px w-12 bg-brand-red" />
-                <span className="text-brand-red text-sm font-semibold uppercase tracking-widest">Reach Us</span>
-              </div>
-              <h2 className="text-4xl font-black font-display text-white mb-6">
-                Let's Start a <span className="text-gradient">Conversation</span>
-              </h2>
-              <p className="text-gray-400 leading-relaxed mb-10">
-                Whether you have a project in mind, need a quote, or simply want to learn more about our services — we'd love to hear from you. Our team is ready to assist.
-              </p>
-
-              <div className="space-y-6">
-                {[
-                  { Icon: MapPin, title: 'Our Office', info: 'D75 Salamanda Close, Comm 18, Accra, Ghana' },
-                  { Icon: Phone, title: 'Tel / Mobile', info: 'Tel: +233 502 210 601 | Mob: +233 249 116 439' },
-                  { Icon: Mail, title: 'Email', info: 'info@mregh.com' },
-                  { Icon: Clock, title: 'Business Hours', info: 'Mon – Fri: 8AM–6PM | Sat: 9AM–2PM' },
-                ].map(({ Icon, title, info }) => (
-                  <div key={title} className="flex gap-4 items-start">
-                    <div className="w-12 h-12 bg-brand-red/10 border border-brand-red/20 flex items-center justify-center flex-shrink-0">
-                      <Icon size={20} className="text-brand-red" />
-                    </div>
-                    <div>
-                      <div className="text-white font-semibold">{title}</div>
-                      <div className="text-gray-400 text-sm mt-0.5">{info}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Map placeholder */}
-              <div className="mt-10 h-60 bg-dark-200 border border-white/5 overflow-hidden relative">
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center">
-                    <MapPin size={40} className="text-brand-red mx-auto mb-3" />
-                    <p className="text-gray-400 text-sm">Accra, Ghana</p>
+      <section className="bg-[#FAF8F5] pb-24 lg:pb-32">
+        <div className="mx-auto grid max-w-7xl gap-12 px-6 sm:px-8 lg:grid-cols-[1fr_1.25fr] lg:gap-20 lg:px-12">
+          {/* details */}
+          <div className="grid content-start gap-px overflow-hidden rounded-2xl border border-black/10 bg-black/10 sm:grid-cols-2 lg:grid-cols-1">
+            {details.map(({ Icon, title, lines }, i) => (
+              <Reveal key={title} delay={i * 0.06} y={20} className="h-full">
+                <div className="flex h-full gap-5 bg-[#FAF8F5] p-7">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-red/10 text-brand-red"><Icon size={20} strokeWidth={1.75} /></span>
+                  <div>
+                    <h2 className="text-[13px] font-semibold uppercase tracking-[0.2em] !text-[#888]">{title}</h2>
+                    {lines.map((l) =>
+                      'href' in l && l.href ? (
+                        <a key={l.text} href={l.href} className="mt-1.5 block font-display text-xl font-medium tracking-[-0.02em] text-[#111] transition-colors hover:text-brand-red">{l.text}</a>
+                      ) : (
+                        <p key={l.text} className="mt-1.5 font-display text-xl font-medium tracking-[-0.02em] text-[#111]">{l.text}</p>
+                      ),
+                    )}
                   </div>
                 </div>
-              </div>
-            </div>
+              </Reveal>
+            ))}
+          </div>
 
-            {/* Form */}
-            <div>
-              <div className="bg-dark-DEFAULT border border-white/5 p-8">
-                <h3 className="text-2xl font-bold font-display text-white mb-6">Send Us a Message</h3>
-
+          {/* form */}
+          <Reveal delay={0.1}>
+            <div className="rounded-2xl bg-white p-7 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.25)] sm:p-10">
+              <AnimatePresence mode="wait">
                 {success ? (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="text-center py-12"
-                  >
-                    <CheckCircle2 size={64} className="text-green-500 mx-auto mb-4" />
-                    <h4 className="text-white text-xl font-bold mb-2">Message Sent!</h4>
-                    <p className="text-gray-400">Thank you for reaching out. We'll get back to you within 24 hours.</p>
-                    <button onClick={() => setSuccess(false)} className="mt-6 text-brand-red hover:text-red-400 text-sm font-semibold">Send another message</button>
+                  <motion.div key="ok" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="py-16 text-center">
+                    <CheckCircle2 size={64} className="mx-auto text-brand-red" strokeWidth={1.5} />
+                    <h2 className="mt-6 font-display text-3xl font-semibold tracking-[-0.03em] !text-[#111]">Message sent</h2>
+                    <p className="mx-auto mt-3 max-w-sm text-[17px] text-[#555]">Thank you for reaching out. A member of our team will be in touch within one working day.</p>
+                    <button type="button" onClick={() => setSuccess(false)} className="mt-8 text-[15px] font-semibold text-brand-red hover:text-[#111]">Send another message</button>
                   </motion.div>
                 ) : (
-                  <form onSubmit={handleSubmit} className="space-y-5">
-                    <div className="grid sm:grid-cols-2 gap-5">
-                      <div>
-                        <label className="text-gray-400 text-sm block mb-2">Full Name *</label>
-                        <input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                          className="w-full bg-dark-100 border border-white/10 text-white px-4 py-3 text-sm focus:border-brand-red focus:outline-none transition-colors placeholder-gray-600"
-                          placeholder="Your name" />
-                      </div>
-                      <div>
-                        <label className="text-gray-400 text-sm block mb-2">Email *</label>
-                        <input required type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })}
-                          className="w-full bg-dark-100 border border-white/10 text-white px-4 py-3 text-sm focus:border-brand-red focus:outline-none transition-colors placeholder-gray-600"
-                          placeholder="your@email.com" />
-                      </div>
-                    </div>
-                    <div className="grid sm:grid-cols-2 gap-5">
-                      <div>
-                        <label className="text-gray-400 text-sm block mb-2">Phone</label>
-                        <input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })}
-                          className="w-full bg-dark-100 border border-white/10 text-white px-4 py-3 text-sm focus:border-brand-red focus:outline-none transition-colors placeholder-gray-600"
-                          placeholder="+233 ..." />
-                      </div>
-                      <div>
-                        <label className="text-gray-400 text-sm block mb-2">Subject *</label>
-                        <select required value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })}
-                          className="w-full bg-dark-100 border border-white/10 text-white px-4 py-3 text-sm focus:border-brand-red focus:outline-none transition-colors">
-                          <option value="">Select service</option>
-                          <option>Architectural Design</option>
-                          <option>Interior Decoration</option>
-                          <option>Residential Construction</option>
-                          <option>Commercial Construction</option>
-                          <option>Civil Engineering</option>
-                          <option>Building Renovation</option>
-                          <option>Real Estate Consultancy</option>
-                          <option>Project Management</option>
-                          <option>Bespoke Furniture &amp; Joinery</option>
-                          <option>Steel Structures &amp; Metal Fabrication</option>
-                          <option>General Inquiry</option>
-                        </select>
-                      </div>
-                    </div>
+                  <motion.form key="form" onSubmit={handleSubmit} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-5">
                     <div>
-                      <label className="text-gray-400 text-sm block mb-2">Message *</label>
-                      <textarea required rows={5} value={form.message} onChange={e => setForm({ ...form, message: e.target.value })}
-                        className="w-full bg-dark-100 border border-white/10 text-white px-4 py-3 text-sm focus:border-brand-red focus:outline-none transition-colors resize-none placeholder-gray-600"
-                        placeholder="Tell us about your project..." />
+                      <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] !text-[#111]">Send us a message</h2>
+                      <p className="mt-2 text-[16px] text-[#666]">What can we help you with?</p>
                     </div>
-                    {error && <p className="text-red-400 text-sm">{error}</p>}
-                    <button type="submit" disabled={loading}
-                      className="btn-primary w-full justify-center disabled:opacity-70 disabled:cursor-not-allowed">
-                      {loading ? 'Sending...' : (<><Send size={16} /> Send Message</>)}
+                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Project type">
+                      {TOPICS.map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          role="radio"
+                          aria-checked={form.subject === t}
+                          onClick={() => setForm({ ...form, subject: t })}
+                          className={`rounded-full border px-4 py-2 text-[14px] font-medium transition-colors ${form.subject === t ? 'border-[#111] bg-[#111] text-white' : 'border-black/15 text-[#333] hover:border-[#111]'}`}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <div className="relative">
+                        <input id="c-name" required maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Full name" className={field} />
+                        <label htmlFor="c-name" className={label}>Full name</label>
+                      </div>
+                      <div className="relative">
+                        <input id="c-phone" type="tel" maxLength={20} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Phone (optional)" className={field} />
+                        <label htmlFor="c-phone" className={label}>Phone (optional)</label>
+                      </div>
+                    </div>
+                    <div className="relative">
+                      <input id="c-email" required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Email address" className={field} />
+                      <label htmlFor="c-email" className={label}>Email address</label>
+                    </div>
+                    <div className="relative">
+                      <textarea id="c-msg" required rows={6} maxLength={2000} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Tell us about your project" className={`${field} resize-none`} />
+                      <label htmlFor="c-msg" className={label}>Tell us about your project</label>
+                    </div>
+                    {error && <p className="text-[15px] text-brand-red">{error}</p>}
+                    <button type="submit" disabled={loading} className="group inline-flex w-full items-center justify-center gap-3 rounded-full bg-brand-red px-8 py-4 text-[15px] font-semibold text-white transition-colors hover:bg-[#111] disabled:opacity-60 sm:w-auto">
+                      {loading ? 'Sending…' : 'Send message'} <ArrowRight size={17} className="transition-transform duration-300 group-hover:translate-x-1" />
                     </button>
-                  </form>
+                  </motion.form>
                 )}
-              </div>
+              </AnimatePresence>
             </div>
+          </Reveal>
+        </div>
+
+        <div className="mx-auto mt-20 max-w-[1600px] px-3 sm:px-5">
+          <div className="h-[420px] overflow-hidden rounded-2xl lg:h-[520px]">
+            <iframe
+              title="MRE Construction location"
+              src="https://www.google.com/maps?q=Community%2018%2C%20Accra%2C%20Ghana&output=embed"
+              className="h-full w-full border-0 grayscale-[0.4]"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
           </div>
         </div>
       </section>
-    </div>
+    </>
   );
 }

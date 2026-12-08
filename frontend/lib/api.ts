@@ -30,9 +30,6 @@ export const getServices = (published?: boolean) =>
 export const getServiceBySlug = (slug: string) =>
   api.get(`/services/${slug}`).then(r => r.data);
 
-export const getTeam = (published?: boolean) =>
-  api.get('/team', { params: published !== undefined ? { published } : {} }).then(r => r.data);
-
 export const getBlogPosts = (published?: boolean) =>
   api.get('/blog', { params: published !== undefined ? { published } : {} }).then(r => r.data);
 
@@ -74,11 +71,6 @@ export const adminApi = {
   createService: (data: any) => api.post('/services', data).then(r => r.data),
   updateService: (id: number, data: any) => api.put(`/services/${id}`, data).then(r => r.data),
   deleteService: (id: number) => api.delete(`/services/${id}`).then(r => r.data),
-
-  getTeam: () => api.get('/team').then(r => r.data),
-  createTeamMember: (data: any) => api.post('/team', data).then(r => r.data),
-  updateTeamMember: (id: number, data: any) => api.put(`/team/${id}`, data).then(r => r.data),
-  deleteTeamMember: (id: number) => api.delete(`/team/${id}`).then(r => r.data),
 
   getBlogPosts: () => api.get('/blog').then(r => r.data),
   createBlogPost: (data: any) => api.post('/blog', data).then(r => r.data),

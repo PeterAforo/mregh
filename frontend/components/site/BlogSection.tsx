@@ -4,6 +4,9 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Calendar, User } from 'lucide-react';
 import { resolveImageUrl, formatDate } from '@/lib/imageUrl';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 const FALLBACK_POSTS = [
   { title: 'The Future of Sustainable Construction in Ghana', excerpt: 'Exploring how green building practices are reshaping Ghana\'s construction landscape and driving economic growth.', image: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&q=80', date: 'Mar 15, 2024', author: 'MRE Team', category: 'Sustainability', slug: 'sustainable-construction-ghana' },
@@ -39,8 +42,9 @@ export default function BlogSection() {
       .catch(() => { setPosts(FALLBACK_POSTS); })
       .finally(() => setIsLoading(false));
   }, []);
+
   return (
-    <section className="section-padding bg-dark-DEFAULT">
+    <section className="py-20 lg:py-24 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-12 gap-6">
           <div>
@@ -48,51 +52,54 @@ export default function BlogSection() {
               <div className="h-px w-12 bg-brand-red" />
               <span className="text-brand-red text-sm font-semibold uppercase tracking-widest">Latest News</span>
             </div>
-            <h2 className="text-4xl sm:text-5xl font-black font-display text-white">
+            <h2 className="text-4xl sm:text-5xl font-black font-display text-charcoal">
               Insights & <span className="text-gradient">Articles</span>
             </h2>
           </div>
-          <Link href="/blog" className="btn-outline flex-shrink-0">View All Posts <ArrowRight size={16} /></Link>
+          <Button asChild variant="outline" className="btn-outline flex-shrink-0">
+            <Link href="/blog">View All Posts <ArrowRight size={16} /></Link>
+          </Button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {isLoading
             ? Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="animate-pulse bg-dark-100 border border-white/5 overflow-hidden flex flex-col">
-                  <div className="h-52 bg-white/5" />
-                  <div className="p-6 flex flex-col flex-1 space-y-3">
-                    <div className="h-3 bg-white/5 w-2/3" />
-                    <div className="h-5 bg-white/10 w-full" />
-                    <div className="h-5 bg-white/10 w-4/5" />
+                <Card key={i} className="animate-pulse bg-white border-slate-200 overflow-hidden flex flex-col">
+                  <div className="h-52 bg-slate-200" />
+                  <CardContent className="p-6 flex flex-col flex-1 space-y-3">
+                    <div className="h-3 bg-slate-200 rounded w-2/3" />
+                    <div className="h-5 bg-slate-200 rounded w-full" />
+                    <div className="h-5 bg-slate-200 rounded w-4/5" />
                     <div className="space-y-2 pt-1">
-                      <div className="h-3 bg-white/5 w-full" />
-                      <div className="h-3 bg-white/5 w-11/12" />
+                      <div className="h-3 bg-slate-200 rounded w-full" />
+                      <div className="h-3 bg-slate-200 rounded w-11/12" />
                     </div>
-                  </div>
-                </div>
+                  </CardContent>
+                </Card>
               ))
             : posts.map((post) => (
-            <Link key={post.slug} href={`/blog/${post.slug}`} className="group bg-dark-100 border border-white/5 hover:border-brand-red/30 transition-all duration-500 overflow-hidden flex flex-col">
-              <div className="relative h-52 overflow-hidden">
-                <Image src={post.image} alt={post.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-700 group-hover:scale-110" />
-                <div className="absolute top-4 left-4">
-                  <span className="bg-brand-red text-white text-xs font-bold uppercase tracking-wider px-3 py-1">{post.category}</span>
-                </div>
-              </div>
-              <div className="p-6 flex flex-col flex-1">
-                <div className="flex items-center gap-4 text-xs text-gray-500 mb-4">
-                  <span className="flex items-center gap-1"><Calendar size={12} /> {post.date}</span>
-                  <span className="flex items-center gap-1"><User size={12} /> {post.author}</span>
-                </div>
-                <h3 className="text-white font-bold text-lg font-display mb-3 group-hover:text-brand-red transition-colors duration-300 leading-snug">{post.title}</h3>
-                <p className="text-gray-400 text-sm leading-relaxed flex-1">{post.excerpt}</p>
-                <div className="flex items-center gap-2 text-brand-red text-sm font-semibold mt-4 opacity-0 group-hover:opacity-100 transition-all duration-300">
-                  Read More <ArrowRight size={14} />
-                </div>
-              </div>
-              <div className="h-0.5 w-0 bg-brand-red group-hover:w-full transition-all duration-500" />
-            </Link>
-          ))}
+              <Link key={post.slug} href={`/blog/${post.slug}`} className="group h-full">
+                <Card className="h-full bg-white border-slate-200 hover:border-brand-red/30 hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col">
+                  <div className="relative h-52 overflow-hidden">
+                    <Image src={post.image} alt={post.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div className="absolute top-4 left-4">
+                      <Badge className="bg-brand-red hover:bg-brand-red text-white">{post.category}</Badge>
+                    </div>
+                  </div>
+                  <CardContent className="p-6 flex flex-col flex-1">
+                    <div className="flex items-center gap-4 text-xs text-slate-500 mb-4">
+                      <span className="flex items-center gap-1"><Calendar size={12} /> {post.date}</span>
+                      <span className="flex items-center gap-1"><User size={12} /> {post.author}</span>
+                    </div>
+                    <h3 className="text-charcoal font-bold text-lg font-display mb-3 group-hover:text-brand-red transition-colors duration-300 leading-snug">{post.title}</h3>
+                    <p className="text-slate-600 text-sm leading-relaxed flex-1">{post.excerpt}</p>
+                    <div className="flex items-center gap-2 text-brand-red text-sm font-semibold mt-4 group-hover:translate-x-1 transition-transform duration-300">
+                      Read More <ArrowRight size={14} />
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
         </div>
       </div>
     </section>

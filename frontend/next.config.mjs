@@ -19,6 +19,12 @@ const nextConfig = {
   },
   async rewrites() {
     return [
+      // CC0 360° panoramas from Poly Haven, served same-origin so WebGL can use them.
+      // Replace with your own photos in /public/panoramas when available.
+      {
+        source: '/pano/:file',
+        destination: 'https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/:file',
+      },
       {
         source: '/api/backend/:path*',
         destination: `${backendBase}/api/:path*`,

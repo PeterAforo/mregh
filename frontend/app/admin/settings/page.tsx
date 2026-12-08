@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Save, Loader2 } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { adminApi } from '@/lib/api';
 
 const defaultSettings = [
@@ -52,26 +54,26 @@ export default function AdminSettings() {
     { id: 'seo', label: 'SEO' },
   ];
 
-  const inp = "w-full bg-dark-200 border border-white/10 text-white px-4 py-2.5 text-sm focus:border-brand-red focus:outline-none transition-colors";
-  const lbl = "text-gray-400 text-sm block mb-1.5";
+  const inp = "w-full bg-white border border-slate-200 text-charcoal px-4 py-2.5 text-sm focus:border-brand-red focus:outline-none transition-colors";
+  const lbl = "text-slate-600 text-sm block mb-1.5";
 
   if (loading) return <div className="flex items-center justify-center py-16"><Loader2 size={32} className="text-brand-red animate-spin" /></div>;
 
   return (
     <div className="max-w-3xl">
       <div className="flex items-center justify-between mb-8">
-        <h2 className="text-xl font-black font-display text-white">Site Settings</h2>
-        <button onClick={handleSave} disabled={saving}
-          className="flex items-center gap-2 bg-brand-red text-white px-5 py-2 text-sm font-semibold hover:bg-red-700 transition-colors disabled:opacity-70">
+        <h2 className="text-xl font-black font-display text-charcoal">Site Settings</h2>
+        <Button onClick={handleSave} disabled={saving} className="btn-primary">
           <Save size={16} />{saved ? 'Saved!' : saving ? 'Saving...' : 'Save Settings'}
-        </button>
+        </Button>
       </div>
       <div className="space-y-8">
         {groups.map(group => {
           const groupItems = settings.filter(s => s.group === group.id);
           return (
-            <div key={group.id} className="bg-dark-100 border border-white/5 p-6">
-              <h3 className="text-white font-bold text-sm uppercase tracking-wider mb-6 pb-4 border-b border-white/5">{group.label}</h3>
+            <Card key={group.id} className="bg-white border-slate-200">
+              <CardContent className="p-6">
+              <h3 className="text-charcoal font-bold text-sm uppercase tracking-wider mb-6 pb-4 border-b border-slate-200">{group.label}</h3>
               <div className="space-y-5">
                 {groupItems.map(item => (
                   <div key={item.key}>
@@ -85,7 +87,8 @@ export default function AdminSettings() {
                   </div>
                 ))}
               </div>
-            </div>
+              </CardContent>
+            </Card>
           );
         })}
       </div>

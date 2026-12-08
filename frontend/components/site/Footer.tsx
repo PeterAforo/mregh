@@ -1,8 +1,11 @@
 'use client';
+import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
-import { MapPin, Phone, Mail, Globe, Facebook, Instagram, Linkedin, Twitter, ArrowRight } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { ArrowUp, ArrowUpRight, Check, Facebook, Instagram, Linkedin, Loader2, Twitter } from 'lucide-react';
+import { submitContact } from '@/lib/api';
+import Magnetic from '@/components/motion/Magnetic';
 
 const services = [
   { label: 'Architectural Design', href: '/services/architectural-design' },
@@ -10,150 +13,205 @@ const services = [
   { label: 'Residential Construction', href: '/services/residential-construction' },
   { label: 'Commercial Construction', href: '/services/commercial-construction' },
   { label: 'Civil Engineering', href: '/services/civil-engineering' },
-  { label: 'Building Renovation', href: '/services/building-renovation' },
-  { label: 'Bespoke Furniture & Joinery', href: '/services/bespoke-furniture-joinery' },
-  { label: 'Steel Structures & Metal Fabrication', href: '/services/steel-structures-metal-fabrication' },
+  { label: 'Project Management', href: '/services/project-management' },
 ];
 
 const quickLinks = [
   { label: 'About Us', href: '/about' },
   { label: 'Our Projects', href: '/projects' },
-  { label: 'Meet the Team', href: '/about#team' },
-  { label: 'Blog & News', href: '/blog' },
-  { label: 'Careers', href: '/contact' },
-  { label: 'Contact Us', href: '/contact' },
+  { label: 'Services', href: '/services' },
+  { label: 'Blog', href: '/blog' },
+  { label: 'Contact', href: '/contact' },
 ];
 
-export default function Footer() {
+const projectTypes = ['Residential', 'Commercial', 'Civil / Infrastructure', 'Interior & Joinery', 'Renovation', 'Other'];
+
+// TODO: replace with MRE's real social profile URLs
+const socials = [
+  { Icon: Facebook, href: 'https://facebook.com', label: 'Facebook' },
+  { Icon: Instagram, href: 'https://instagram.com', label: 'Instagram' },
+  { Icon: Linkedin, href: 'https://linkedin.com', label: 'LinkedIn' },
+  { Icon: Twitter, href: 'https://twitter.com', label: 'Twitter' },
+];
+
+/** Short quote form: the shortest path from "interested" to a lead (sends to the existing contact inbox in /admin). */
+function QuickQuote() {
+  const [form, setForm] = useState({ name: '', email: '', phone: '', type: projectTypes[0], message: '' });
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState('sending');
+    try {
+      await submitContact({
+        name: form.name,
+        email: form.email,
+        phone: form.phone || undefined,
+        subject: `Quote request: ${form.type}`,
+        message: form.message || `Quote request for a ${form.type.toLowerCase()} project.`,
+      });
+      setState('sent');
+    } catch {
+      setState('error');
+    }
+  };
+
+  const field = 'w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm text-[#111] outline-none transition placeholder:text-[#999] focus:border-brand-red focus:ring-4 focus:ring-brand-red/10';
+
+  if (state === 'sent') {
+    return (
+      <div className="flex h-full flex-col items-start justify-center rounded-3xl bg-white p-10 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.35)]">
+        <span className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-brand-red text-white"><Check size={26} /></span>
+        <h3 className="font-display text-3xl !leading-none !text-[#111] font-semibold tracking-[-0.035em]">Thank you!</h3>
+        <p className="mt-3 text-[#555]">Our team will get back to you within one business day.</p>
+      </div>
+    );
+  }
+
   return (
-    <footer className="bg-dark-100 border-t border-white/5">
-      {/* CTA Banner */}
-      <div className="bg-brand-red py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-8">
+    <form onSubmit={submit} className="rounded-3xl bg-white p-7 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.35)] sm:p-10">
+      <h3 className="font-display text-2xl !leading-none !text-[#111] font-semibold tracking-[-0.035em]">Request a free quote</h3>
+      <p className="mb-6 mt-2 text-sm text-[#777]">Tell us a little about your project. It takes 30 seconds.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <input required maxLength={100} placeholder="Your name" className={field} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        <input required type="email" placeholder="Email address" className={field} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        <input maxLength={20} placeholder="Phone (optional)" className={field} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+        <select className={field} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} aria-label="Project type">
+          {projectTypes.map((t) => <option key={t}>{t}</option>)}
+        </select>
+        <textarea maxLength={2000} rows={3} placeholder="Location, size, timeline… (optional)" className={`${field} sm:col-span-2`} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />
+      </div>
+      <div className="mt-5 flex flex-wrap items-center gap-4">
+        <button
+          type="submit"
+          disabled={state === 'sending'}
+          className="group inline-flex items-center gap-3 rounded-full bg-brand-red px-8 py-4 text-[13px] font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#111] disabled:opacity-60"
+        >
+          {state === 'sending' ? <Loader2 size={16} className="animate-spin" /> : null}
+          Get my quote
+          <ArrowUpRight size={16} className="transition-transform duration-300 group-hover:rotate-45" />
+        </button>
+        {state === 'error' && <span className="text-sm text-brand-red">Something went wrong. Please call +233 502 210 601.</span>}
+      </div>
+    </form>
+  );
+}
+
+export default function Footer() {
+  const pathname = usePathname();
+  const showCta = pathname !== '/contact'; // the contact page has its own form
+  const toTop = () => {
+    if (window.__lenis) window.__lenis.scrollTo(0, { duration: 1.6 });
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <footer className="relative overflow-hidden bg-[#EFEAE2] text-[#111]">
+      {/* closing call to action + quick quote */}
+      {showCta && (
+      <div className="mx-auto max-w-7xl px-6 pt-24 sm:px-8 lg:px-12 lg:pt-32">
+        <div className="grid items-center gap-12 border-b border-black/10 pb-20 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
           <div>
-            <h2 className="text-3xl md:text-4xl font-bold text-white font-display">Ready to Start Your Project?</h2>
-            <p className="text-red-100 mt-2 text-lg">Let's build something extraordinary together.</p>
+            <p className="mb-5 text-[12px] font-semibold uppercase tracking-[0.35em] text-brand-red">Let&apos;s build something extraordinary together</p>
+            <h2 className="font-display text-5xl !leading-[1] !text-[#111] sm:text-6xl lg:text-7xl font-semibold tracking-[-0.035em]">
+              Ready to start <br /> your <span className="text-stroke">project?</span>
+            </h2>
+            <div className="mt-10 flex flex-wrap items-center gap-6">
+              <Magnetic>
+                <a href="tel:+233502210601" className="inline-flex items-center gap-3 rounded-full border border-black/15 bg-white px-7 py-4 text-sm font-semibold text-[#111] transition-colors hover:border-[#111]">
+                  Call +233 502 210 601
+                </a>
+              </Magnetic>
+              <a href="mailto:info@mregh.com" className="hover-underline text-sm font-semibold text-[#111]">info@mregh.com</a>
+            </div>
           </div>
-          <Link
-            href="/contact"
-            className="flex-shrink-0 bg-white text-brand-red px-10 py-4 font-bold uppercase tracking-wider hover:bg-gray-100 transition-all duration-300 flex items-center gap-2"
-          >
-            Get Free Consultation <ArrowRight size={18} />
-          </Link>
+          <QuickQuote />
         </div>
       </div>
+      )}
 
-      {/* Main Footer */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
-          {/* Brand */}
-          <div className="lg:col-span-1">
-            <Link href="/" className="flex items-center mb-6">
-              <div className="relative w-28 h-28">
-                <Image src="/logo/logo.png" alt="MRE Logo" fill sizes="112px" className="object-contain" />
+      <div className="mx-auto max-w-7xl px-6 py-16 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
+          <div>
+            <Link href="/" className="mb-6 inline-block" aria-label="MRE Construction home">
+              <div className="relative h-24 w-[116px]">
+                <Image src="/logo/logo.png" alt="MRE Construction" fill sizes="120px" className="object-contain" />
               </div>
             </Link>
-            <p className="text-gray-400 text-sm leading-relaxed mb-6">
-              Ghana's premier construction company, delivering excellence in architectural design, construction, and engineering across West Africa since 2009.
+            <p className="mb-8 max-w-xs text-sm leading-7 text-[#555]">
+              Building creative communities across Ghana and West Africa since 2009. Architecture, construction and engineering under one roof.
             </p>
             <div className="flex gap-3">
-              {[
-                { Icon: Facebook, href: 'https://facebook.com' },
-                { Icon: Instagram, href: 'https://instagram.com' },
-                { Icon: Linkedin, href: 'https://linkedin.com' },
-                { Icon: Twitter, href: 'https://twitter.com' },
-              ].map(({ Icon, href }) => (
-                <a key={href} href={href} target="_blank" rel="noopener noreferrer"
-                  className="w-9 h-9 bg-dark-300 hover:bg-brand-red border border-white/10 hover:border-brand-red flex items-center justify-center transition-all duration-300"
+              {socials.map(({ Icon, href, label }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-black/15 text-[#333] transition-all duration-300 hover:-translate-y-1 hover:border-brand-red hover:bg-brand-red hover:text-white"
                 >
-                  <Icon size={16} className="text-gray-400 group-hover:text-white" />
+                  <Icon size={14} />
                 </a>
               ))}
             </div>
           </div>
 
-          {/* Services */}
           <div>
-            <h3 className="text-white font-bold text-sm uppercase tracking-widest mb-6 pl-3 border-l-2 border-brand-red">Our Services</h3>
+            <h6 className="mb-6 text-[12px] font-semibold uppercase tracking-[0.3em] text-brand-red">Services</h6>
             <ul className="space-y-3">
-              {services.map((s) => (
-                <li key={s.href}>
-                  <Link href={s.href} className="text-gray-400 hover:text-brand-red text-sm flex items-center gap-2 transition-colors duration-200 group">
-                    <ArrowRight size={12} className="text-brand-red opacity-0 group-hover:opacity-100 transition-opacity" />
-                    {s.label}
-                  </Link>
+              {services.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="hover-underline text-sm text-[#444] transition-colors hover:text-[#111]">{l.label}</Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Quick Links */}
           <div>
-            <h3 className="text-white font-bold text-sm uppercase tracking-widest mb-6 pl-3 border-l-2 border-brand-red">Quick Links</h3>
+            <h6 className="mb-6 text-[12px] font-semibold uppercase tracking-[0.3em] text-brand-red">Company</h6>
             <ul className="space-y-3">
               {quickLinks.map((l) => (
-                <li key={l.label}>
-                  <Link href={l.href} className="text-gray-400 hover:text-brand-red text-sm flex items-center gap-2 transition-colors duration-200 group">
-                    <ArrowRight size={12} className="text-brand-red opacity-0 group-hover:opacity-100 transition-opacity" />
-                    {l.label}
-                  </Link>
+                <li key={l.href}>
+                  <Link href={l.href} className="hover-underline text-sm text-[#444] transition-colors hover:text-[#111]">{l.label}</Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Contact */}
           <div>
-            <h3 className="text-white font-bold text-sm uppercase tracking-widest mb-6 pl-3 border-l-2 border-brand-red">Contact Us</h3>
-            <ul className="space-y-4">
-              <li className="flex gap-3">
-                <MapPin size={18} className="text-brand-red flex-shrink-0 mt-0.5" />
-                <span className="text-gray-400 text-sm">D75 Salamanda Close, Comm 18, Accra, Ghana</span>
-              </li>
-              <li>
-                <a href="tel:+233502210601" className="flex gap-3 text-gray-400 hover:text-brand-red text-sm transition-colors">
-                  <Phone size={18} className="text-brand-red flex-shrink-0" />
-                  Tel: +233 502 210 601
-                </a>
-              </li>
-              <li>
-                <a href="tel:+233249116439" className="flex gap-3 text-gray-400 hover:text-brand-red text-sm transition-colors">
-                  <Phone size={18} className="text-brand-red flex-shrink-0" />
-                  Mob: +233 249 116 439
-                </a>
-              </li>
-              <li>
-                <a href="mailto:info@mregh.com" className="flex gap-3 text-gray-400 hover:text-brand-red text-sm transition-colors break-all">
-                  <Mail size={18} className="text-brand-red flex-shrink-0" />
-                  info@mregh.com
-                </a>
-              </li>
-              <li>
-                <a href="https://www.mregh.com" target="_blank" rel="noopener noreferrer" className="flex gap-3 text-gray-400 hover:text-brand-red text-sm transition-colors">
-                  <Globe size={18} className="text-brand-red flex-shrink-0" />
-                  www.mregh.com
-                </a>
-              </li>
-            </ul>
-            <div className="mt-6 p-4 bg-dark-200 border border-white/5">
-              <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Business Hours</p>
-              <p className="text-sm text-gray-300">Mon – Fri: 8:00 AM – 6:00 PM</p>
-              <p className="text-sm text-gray-300">Sat: 9:00 AM – 2:00 PM</p>
-            </div>
+            <h6 className="mb-6 text-[12px] font-semibold uppercase tracking-[0.3em] text-brand-red">Visit us</h6>
+            <address className="space-y-3 text-sm not-italic leading-7 text-[#444]">
+              <p>D75 Salamanda Close, Comm 18, Accra, Ghana</p>
+              <p>
+                <a href="tel:+233502210601" className="hover:text-[#111]">+233 502 210 601</a>
+                <br />
+                <a href="tel:+233249116439" className="hover:text-[#111]">+233 249 116 439</a>
+              </p>
+              <p className="text-[#777]">Mon–Fri 8:00 AM – 6:00 PM<br />Sat 9:00 AM – 2:00 PM</p>
+            </address>
           </div>
         </div>
       </div>
 
-      {/* Bottom Bar */}
-      <div className="border-t border-white/5 py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-gray-500 text-sm">
-            © {new Date().getFullYear()} MRE Construction. All rights reserved.
-          </p>
-          <div className="flex gap-6">
-            <Link href="/privacy" className="text-gray-500 hover:text-brand-red text-xs transition-colors">Privacy Policy</Link>
-            <Link href="/terms" className="text-gray-500 hover:text-brand-red text-xs transition-colors">Terms of Service</Link>
-            <Link href="/admin" className="text-gray-600 hover:text-gray-400 text-xs transition-colors">Admin</Link>
+      {/* giant wordmark */}
+      <div aria-hidden className="pointer-events-none select-none px-4 text-center font-display text-[22vw] uppercase leading-[0.75] text-black/[0.04]">
+        MRE
+      </div>
+
+      <div className="border-t border-black/10">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-6 text-xs text-[#777] sm:flex-row sm:px-8 lg:px-12">
+          <p>© {new Date().getFullYear()} MRE Construction. All rights reserved.</p>
+          <div className="flex items-center gap-6">
+            <Link href="/privacy" className="hover:text-[#111]">Privacy Policy</Link>
+            <Link href="/terms" className="hover:text-[#111]">Terms of Service</Link>
+            <button
+              onClick={toTop}
+              aria-label="Back to top"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-black/15 text-[#333] transition-all hover:-translate-y-1 hover:border-brand-red hover:text-brand-red"
+            >
+              <ArrowUp size={14} />
+            </button>
           </div>
         </div>
       </div>

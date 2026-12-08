@@ -1,15 +1,12 @@
-import Image from 'next/image';
-import Link from 'next/link';
 import type { Metadata } from 'next';
-import { MapPin, ArrowRight } from 'lucide-react';
 import { resolveProjectImage } from '@/lib/imageUrl';
+import PortfolioGrid from '@/components/site/PortfolioGrid';
+import PageHero from '@/components/site/page/PageHero';
 
 export const metadata: Metadata = {
   title: 'Our Projects',
   description: 'Explore MRE Construction portfolio — 150+ completed projects across Ghana including residential, commercial, civil engineering, and interior design.',
 };
-
-const categories = ['All', 'Residential', 'Commercial', 'Civil Engineering', 'Interior Design', 'Renovation'];
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
@@ -50,78 +47,17 @@ export default async function ProjectsPage() {
   const apiProjects = await getProjects();
   const projects = apiProjects || STATIC_PROJECTS;
   return (
-    <div className="pt-20">
-      {/* Hero */}
-      <section className="relative h-80 overflow-hidden">
-        <Image src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=1920&q=80" alt="Our Projects" fill sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/90 to-black/60" />
-        <div className="absolute left-0 top-0 bottom-0 w-1 bg-brand-red" />
-        <div className="relative h-full flex items-center">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="h-px w-12 bg-brand-red" />
-              <span className="text-brand-red text-sm font-semibold uppercase tracking-widest">Portfolio</span>
-            </div>
-            <h1 className="text-5xl sm:text-6xl font-black font-display text-white">Our Projects</h1>
-            <p className="text-gray-300 mt-4 text-lg">150+ completed projects across Ghana and West Africa.</p>
-          </div>
+    <>
+      <PageHero
+        eyebrow="Projects"
+        lines={['Work that', '*shapes* Ghana']}
+        intro="Homes, offices, hotels and infrastructure across Ghana, each designed, engineered and delivered by our own team."
+      />
+      <section className="bg-[#FAF8F5] pb-28 pt-4 lg:pb-36">
+        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+          <PortfolioGrid projects={projects} />
         </div>
       </section>
-
-      {/* Stats */}
-      <section className="bg-dark-200 border-y border-white/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-white/5">
-            {[{ v: '150+', l: 'Projects Completed' }, { v: '15+', l: 'Years Experience' }, { v: '6', l: 'Service Areas' }, { v: '500+', l: 'Happy Clients' }].map((s) => (
-              <div key={s.l} className="px-6 py-8 text-center">
-                <div className="text-brand-red text-3xl font-black font-display">{s.v}</div>
-                <div className="text-gray-400 text-xs uppercase tracking-wider mt-1">{s.l}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Projects Grid */}
-      <section className="section-padding bg-dark-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {projects.map((project: any) => (
-              <Link key={project.slug} href={`/projects/${project.slug}`}
-                className="group bg-dark-DEFAULT border border-white/5 hover:border-brand-red/30 overflow-hidden transition-all duration-500">
-                <div className="relative h-60 overflow-hidden">
-                  <Image src={project.image} alt={project.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition-transform duration-700 group-hover:scale-110" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-dark-DEFAULT via-transparent to-transparent" />
-                  <div className="absolute top-4 left-4 flex gap-2">
-                    <span className="bg-brand-red text-white text-xs font-bold uppercase tracking-wider px-3 py-1">{project.category}</span>
-                    <span className="bg-black/60 text-gray-300 text-xs px-3 py-1">{project.year}</span>
-                  </div>
-                  <div className="absolute top-4 right-4 w-10 h-10 bg-brand-red flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300">
-                    <ArrowRight size={18} className="text-white" />
-                  </div>
-                </div>
-                <div className="p-6">
-                  <h3 className="text-white font-bold text-lg font-display mb-2 group-hover:text-brand-red transition-colors">{project.title}</h3>
-                  <div className="flex items-center gap-2 text-gray-500 text-sm mb-3">
-                    <MapPin size={13} className="text-brand-red" />{project.location}
-                  </div>
-                  <p className="text-gray-400 text-sm leading-relaxed">{project.description}</p>
-                </div>
-                <div className="h-0.5 w-0 bg-brand-red group-hover:w-full transition-all duration-500" />
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="py-20 bg-brand-red">
-        <div className="max-w-4xl mx-auto px-4 text-center">
-          <h2 className="text-4xl font-black font-display text-white mb-4">Have a Project in Mind?</h2>
-          <p className="text-red-100 mb-8">Let's discuss your vision and make it a reality.</p>
-          <Link href="/contact" className="btn-white inline-flex">Start Your Project <ArrowRight size={18} /></Link>
-        </div>
-      </section>
-    </div>
+    </>
   );
 }

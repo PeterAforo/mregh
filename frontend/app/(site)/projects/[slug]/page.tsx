@@ -1,7 +1,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { MapPin, Calendar, Tag, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
+import PageHero from '@/components/site/page/PageHero';
+import Reveal from '@/components/motion/Reveal';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 
 const projects: Record<string, any> = {
   'accra-business-hub': { title: 'Accra Business Hub', category: 'Commercial', location: 'Airport City, Accra', year: '2023', client: 'Asante Group Ltd', duration: '18 months', image: 'https://images.unsplash.com/photo-1486325212027-8081e485255e?w=1200&q=80', description: 'A landmark 12-storey commercial complex featuring modern office spaces, retail units, and a state-of-the-art conference center. Designed to LEED Silver standards with smart building technology throughout.', features: ['12-storey commercial tower', 'LEED Silver certified', 'Smart building automation', '50,000 sqm gross floor area', 'Underground parking for 400 vehicles', 'Grade-A office fit-out'], images: ['https://images.unsplash.com/photo-1486325212027-8081e485255e?w=800&q=80', 'https://images.unsplash.com/photo-1577495508048-b635879837f1?w=800&q=80', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800&q=80'] },
@@ -49,91 +51,86 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   const api = await fetchApiProject(slug);
   const p = api || projects[slug] || { ...fallback, title: slug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) };
 
+  const facts = [
+    { label: 'Category', value: p.category },
+    { label: 'Location', value: p.location },
+    { label: 'Year', value: p.year },
+    { label: 'Client', value: p.client },
+    { label: 'Duration', value: p.duration },
+  ].filter((f) => f.value);
+  const gallery: string[] = (p.images ?? []).slice(1);
+
   return (
-    <div className="pt-20">
-      {/* Hero */}
-      <section className="relative h-80 sm:h-[500px] overflow-hidden">
-        <Image src={p.image} alt={p.title} fill sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-black/20" />
-        <div className="absolute inset-0 flex items-end">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 w-full">
-            <span className="inline-block bg-brand-red text-white text-xs font-bold uppercase tracking-wider px-3 py-1 mb-4">{p.category}</span>
-            <h1 className="text-4xl sm:text-6xl font-black font-display text-white leading-tight">{p.title}</h1>
-            <div className="flex flex-wrap items-center gap-6 mt-4 text-gray-300 text-sm">
-              <span className="flex items-center gap-2"><MapPin size={14} className="text-brand-red" />{p.location}</span>
-              <span className="flex items-center gap-2"><Calendar size={14} className="text-brand-red" />{p.year}</span>
-              <span className="flex items-center gap-2"><Tag size={14} className="text-brand-red" />{p.client}</span>
+    <>
+      <PageHero
+        eyebrow={p.title}
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'Projects', href: '/projects' }, { label: p.title }]}
+        lines={[p.title]}
+        image={p.image}
+        imageAlt={p.title}
+      >
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-5 border-t border-black/10 pt-6">
+          {facts.slice(0, 4).map((f) => (
+            <div key={f.label}>
+              <dt className="text-[13px] font-semibold uppercase tracking-[0.18em] text-[#888]">{f.label}</dt>
+              <dd className="mt-1 text-[17px] font-medium text-[#111]">{f.value}</dd>
             </div>
+          ))}
+        </dl>
+      </PageHero>
+
+      <section className="bg-[#FAF8F5] py-24 lg:py-32">
+        <div className="mx-auto grid max-w-7xl gap-16 px-6 sm:px-8 lg:grid-cols-[1fr_1.6fr] lg:px-12">
+          <Reveal>
+            <h2 className="font-display text-[clamp(2rem,3.6vw,3.25rem)] font-semibold !leading-[1.05] tracking-[-0.035em] !text-[#111]">
+              Project <span className="accent-serif text-brand-red">overview</span>
+            </h2>
+          </Reveal>
+          <div>
+            <Reveal delay={0.1}>
+              <p className="text-xl !leading-relaxed text-[#3d3d3d] sm:text-2xl">{p.description}</p>
+            </Reveal>
+            {p.features.length > 0 && (
+              <ul className="mt-12 grid gap-x-8 sm:grid-cols-2">
+                {p.features.map((f: string, i: number) => (
+                  <Reveal key={f} delay={(i % 2) * 0.06} y={16}>
+                    <li className="flex items-start gap-3 border-b border-black/10 py-4">
+                      <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-red/10 text-brand-red"><Check size={13} strokeWidth={3} /></span>
+                      <span className="text-[16px] text-[#333]">{f}</span>
+                    </li>
+                  </Reveal>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
+
+        {gallery.length > 0 && (
+          <div className="mx-auto mt-24 max-w-7xl px-6 sm:px-8 lg:px-12">
+            <div className="grid gap-5 sm:grid-cols-2">
+              {gallery.map((img, i) => (
+                <Reveal key={i} delay={(i % 2) * 0.08} y={30} className={i % 3 === 0 ? 'sm:col-span-2' : ''}>
+                  <div className={`relative overflow-hidden rounded-2xl ${i % 3 === 0 ? 'aspect-[16/8]' : 'aspect-[4/3]'}`}>
+                    <Image src={img} alt={`${p.title} ${i + 2}`} fill sizes="(max-width: 640px) 100vw, 50vw" className="object-cover transition-transform duration-700 hover:scale-105" />
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
-      <section className="section-padding bg-dark-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-3 gap-12">
-            {/* Main Content */}
-            <div className="lg:col-span-2">
-              <h2 className="text-2xl font-black font-display text-white mb-6">Project Overview</h2>
-              <p className="text-gray-300 text-lg leading-relaxed mb-10">{p.description}</p>
-
-              {p.features.length > 0 && (
-                <>
-                  <h3 className="text-xl font-bold font-display text-white mb-6">Key Features</h3>
-                  <div className="grid sm:grid-cols-2 gap-4 mb-10">
-                    {p.features.map((f: string) => (
-                      <div key={f} className="flex items-start gap-3">
-                        <CheckCircle2 size={18} className="text-brand-red flex-shrink-0 mt-0.5" />
-                        <span className="text-gray-300 text-sm">{f}</span>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-
-              {p.images?.length > 1 && (
-                <>
-                  <h3 className="text-xl font-bold font-display text-white mb-6">Gallery</h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    {p.images.slice(1).map((img: string, i: number) => (
-                      <div key={i} className="relative h-48 overflow-hidden">
-                        <Image src={img} alt={`${p.title} ${i + 2}`} fill sizes="(max-width: 1024px) 50vw, 33vw" className="object-cover hover:scale-105 transition-transform duration-500" />
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Sidebar */}
-            <div>
-              <div className="bg-dark-200 border border-white/5 p-6 mb-6">
-                <h3 className="text-white font-bold mb-4 uppercase text-sm tracking-wider">Project Details</h3>
-                <dl className="space-y-4">
-                  {[{ label: 'Category', value: p.category }, { label: 'Location', value: p.location }, { label: 'Year', value: p.year }, { label: 'Client', value: p.client }, { label: 'Duration', value: p.duration }].map(({ label, value }) => (
-                    <div key={label}>
-                      <dt className="text-gray-500 text-xs uppercase tracking-wider mb-1">{label}</dt>
-                      <dd className="text-gray-200 text-sm font-medium">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-              <div className="bg-brand-red p-6">
-                <h3 className="text-white font-bold mb-2">Start a Similar Project</h3>
-                <p className="text-red-100 text-sm mb-4">Contact us to discuss your vision.</p>
-                <Link href="/contact" className="flex items-center gap-2 bg-white text-brand-red px-4 py-2 text-sm font-bold hover:bg-gray-100 transition-colors">
-                  Get a Quote <ArrowRight size={14} />
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-12 pt-8 border-t border-white/10">
-            <Link href="/projects" className="flex items-center gap-2 text-brand-red hover:text-red-400 font-semibold transition-colors">
-              <ArrowLeft size={18} /> Back to All Projects
-            </Link>
-          </div>
+      <section className="bg-white py-20">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-6 sm:px-8 md:flex-row md:items-center lg:px-12">
+          <Link href="/projects" className="group inline-flex items-center gap-3 text-[16px] font-semibold text-[#111]">
+            <span className="grid h-12 w-12 place-items-center rounded-full border border-black/15 transition-colors group-hover:border-[#111]"><ArrowLeft size={18} /></span>
+            All projects
+          </Link>
+          <Link href="/contact" className="group inline-flex items-center gap-3 rounded-full bg-brand-red px-8 py-4 text-[15px] font-semibold text-white transition-colors hover:bg-[#111]">
+            Start a similar project <ArrowRight size={17} className="transition-transform duration-300 group-hover:translate-x-1" />
+          </Link>
         </div>
       </section>
-    </div>
+    </>
   );
 }

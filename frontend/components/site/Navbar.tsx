@@ -1,179 +1,148 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ChevronDown, Phone, Sun, Moon } from 'lucide-react';
-import { useTheme } from '@/contexts/ThemeContext';
-import { gsap } from 'gsap';
+import { usePathname } from 'next/navigation';
+import { motion, AnimatePresence, useMotionValueEvent, useScroll } from 'framer-motion';
+import { Menu, X, Phone, ArrowUpRight } from 'lucide-react';
+import Magnetic from '@/components/motion/Magnetic';
 
 const navLinks = [
   { label: 'Home', href: '/' },
   { label: 'About', href: '/about' },
-  {
-    label: 'Services', href: '/services',
-    children: [
-      { label: 'Architectural Design', href: '/services/architectural-design' },
-      { label: 'Interior Decoration', href: '/services/interior-decoration' },
-      { label: 'Residential Construction', href: '/services/residential-construction' },
-      { label: 'Commercial Construction', href: '/services/commercial-construction' },
-      { label: 'Civil Engineering', href: '/services/civil-engineering' },
-      { label: 'Building Renovation', href: '/services/building-renovation' },
-    ],
-  },
+  { label: 'Services', href: '/services' },
   { label: 'Projects', href: '/projects' },
   { label: 'Blog', href: '/blog' },
   { label: 'Contact', href: '/contact' },
 ];
 
 export default function Navbar() {
+  const pathname = usePathname();
+  const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
-  const navRef = useRef<HTMLElement>(null);
-  const { theme, toggleTheme } = useTheme();
+  const [hidden, setHidden] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [overHero, setOverHero] = useState(pathname === '/');
+
+  // glass background once scrolled; hide when scrolling down, show when scrolling up
+  useMotionValueEvent(scrollY, 'change', (y) => {
+    const prev = scrollY.getPrevious() ?? 0;
+    setScrolled(y > 40);
+    setHidden(y > 400 && y > prev && !open);
+    const hero = pathname === '/' ? document.getElementById('hero') : null;
+    setOverHero(!!hero && y < hero.offsetHeight - 120);
+  });
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
+    setOpen(false);
+    setOverHero(pathname === '/' && window.scrollY < (document.getElementById('hero')?.offsetHeight ?? 0) - 120);
+  }, [pathname]);
+  const dark = overHero && !open; // white text over the dark hero imagery
   useEffect(() => {
-    if (navRef.current) {
-      gsap.fromTo(navRef.current,
-        { y: -100, opacity: 0 },
-        { y: 0, opacity: 1, duration: 1, ease: 'power3.out', delay: 0.2 }
-      );
+    document.documentElement.style.overflow = open ? 'hidden' : '';
+    if (window.__lenis) {
+      if (open) window.__lenis.stop();
+      else window.__lenis.start();
     }
-  }, []);
+  }, [open]);
+
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 
   return (
     <>
-      <nav
-        ref={navRef}
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-          scrolled ? 'bg-dark-100/95 backdrop-blur-md shadow-lg shadow-black/20' : 'bg-transparent'
+      <motion.nav
+        initial={{ y: -100 }}
+        animate={{ y: hidden ? -110 : 0 }}
+        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-500 ${
+          dark ? (scrolled ? 'border-b border-white/10 bg-black/25 backdrop-blur-xl' : 'border-b border-transparent bg-transparent') : scrolled || open ? 'border-b border-black/[0.06] bg-[#FAF8F5]/80 shadow-[0_8px_30px_-20px_rgba(0,0,0,0.25)] backdrop-blur-xl' : 'border-b border-transparent bg-[#FAF8F5]/40 backdrop-blur-md'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-28">
-            {/* Logo */}
-            <Link href="/" className="flex items-center py-2 group">
-              <div className="relative w-24 h-24 flex-shrink-0">
-                <Image src="/logo/logo.png" alt="MRE Logo" fill sizes="96px" className="object-contain" />
+        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+          <div className={`flex items-center justify-between transition-[height] duration-500 ${scrolled ? 'h-20' : 'h-24 lg:h-28'}`}>
+            <Link href="/" className="relative z-[61] flex items-center" aria-label="MRE Construction home">
+              <div className={`relative transition-all duration-500 ${scrolled ? 'h-14 w-[68px]' : 'h-[76px] w-[92px] lg:h-[92px] lg:w-[111px]'}`}>
+                <Image src="/logo/logo.png" alt="MRE Construction" fill sizes="120px" className={`object-contain transition-[filter] duration-500 ${dark ? 'brightness-0 invert' : ''}`} priority />
               </div>
             </Link>
 
-            {/* Desktop Nav */}
-            <div className="hidden lg:flex items-center gap-1">
+            <div className="hidden items-center gap-1 lg:flex">
               {navLinks.map((link) => (
-                <div key={link.label} className="relative group"
-                  onMouseEnter={() => link.children && setActiveDropdown(link.label)}
-                  onMouseLeave={() => setActiveDropdown(null)}
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`group relative px-4 py-2 text-[13px] font-medium uppercase tracking-[0.2em] transition-colors ${
+                    dark ? (isActive(link.href) ? 'text-white' : 'text-white/70 hover:text-white') : isActive(link.href) ? 'text-[#111111]' : 'text-[#111111]/60 hover:text-[#111111]'
+                  }`}
                 >
-                  <Link
-                    href={link.href}
-                    className="flex items-center gap-1 px-4 py-2 text-sm font-medium text-gray-300 hover:text-white transition-colors duration-200 uppercase tracking-wide"
-                  >
-                    {link.label}
-                    {link.children && <ChevronDown size={14} className="transition-transform duration-200 group-hover:rotate-180" />}
-                  </Link>
-                  {/* Dropdown */}
-                  {link.children && (
-                    <AnimatePresence>
-                      {activeDropdown === link.label && (
-                        <motion.div
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: 10 }}
-                          transition={{ duration: 0.2 }}
-                          className="absolute top-full left-0 w-64 bg-dark-100 border border-white/10 shadow-2xl py-2"
-                        >
-                          {link.children.map((child) => (
-                            <Link
-                              key={child.href}
-                              href={child.href}
-                              className="block px-5 py-3 text-sm text-gray-400 hover:text-white hover:bg-brand-red/10 hover:pl-7 transition-all duration-200 border-l-2 border-transparent hover:border-brand-red"
-                            >
-                              {child.label}
-                            </Link>
-                          ))}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                  <span className="relative block overflow-hidden leading-6">
+                    <span className="block transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full">{link.label}</span>
+                    <span className="absolute inset-0 block translate-y-full text-brand-red transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0">
+                      {link.label}
+                    </span>
+                  </span>
+                  {isActive(link.href) && (
+                    <motion.span layoutId="nav-active" className="absolute inset-x-4 -bottom-0.5 h-px bg-brand-red" transition={{ type: 'spring', stiffness: 400, damping: 35 }} />
                   )}
-                </div>
+                </Link>
               ))}
             </div>
 
-            {/* CTA + Mobile */}
-            <div className="flex items-center gap-4">
-              <a href="tel:+233502210601" className="hidden lg:flex items-center gap-2 text-brand-red hover:text-red-400 transition-colors text-sm font-medium">
-                <Phone size={16} />
-                <span>+233 502 210 601</span>
+            <div className="hidden items-center gap-6 lg:flex">
+              <a href="tel:+233502210601" className={`flex items-center gap-2 text-[14px] transition-colors ${dark ? 'text-white/80 hover:text-white' : 'text-[#111111]/70 hover:text-[#111111]'}`}>
+                <Phone size={14} className="text-brand-red" /> +233 502 210 601
               </a>
-              {/* Theme Toggle */}
-              <button
-                onClick={toggleTheme}
-                aria-label="Toggle theme"
-                className="w-9 h-9 flex items-center justify-center border border-white/10 text-gray-400 hover:text-brand-red hover:border-brand-red/40 transition-all duration-300"
-              >
-                {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-              </button>
-              <Link href="/contact" className="hidden lg:block bg-brand-red text-white px-6 py-2.5 text-sm font-semibold uppercase tracking-wider hover:bg-brand-red-dark transition-all duration-300">
-                Get Quote
-              </Link>
-              <button onClick={() => setMobileOpen(!mobileOpen)} className="lg:hidden text-white p-2">
-                {mobileOpen ? <X size={24} /> : <Menu size={24} />}
-              </button>
+              <Magnetic>
+                <Link
+                  href="/contact"
+                  className="group inline-flex items-center gap-2 rounded-full bg-brand-red px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#111111]"
+                >
+                  Get Quote <ArrowUpRight size={14} className="transition-transform duration-300 group-hover:rotate-45" />
+                </Link>
+              </Magnetic>
             </div>
+
+            <button
+              onClick={() => setOpen((o) => !o)}
+              aria-label={open ? 'Close menu' : 'Open menu'}
+              aria-expanded={open}
+              className={`relative z-[61] flex h-11 w-11 items-center justify-center rounded-full border lg:hidden ${dark ? 'border-white/30 text-white' : 'border-black/15 text-[#111111]'}`}
+            >
+              {open ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
         </div>
-      </nav>
+      </motion.nav>
 
-      {/* Mobile Menu */}
+      {/* Full-screen mobile menu */}
       <AnimatePresence>
-        {mobileOpen && (
+        {open && (
           <motion.div
-            initial={{ opacity: 0, x: '100%' }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: '100%' }}
-            transition={{ duration: 0.3, ease: 'easeInOut' }}
-            className="fixed inset-0 z-40 bg-dark-100 pt-20 overflow-y-auto"
+            className="fixed inset-0 z-[49] flex flex-col bg-[#FAF8F5] px-6 pb-10 pt-28 lg:hidden"
+            initial={{ clipPath: 'circle(0% at calc(100% - 46px) 48px)' }}
+            animate={{ clipPath: 'circle(150% at calc(100% - 46px) 48px)' }}
+            exit={{ clipPath: 'circle(0% at calc(100% - 46px) 48px)' }}
+            transition={{ duration: 0.7, ease: [0.76, 0, 0.24, 1] }}
           >
-            <div className="px-6 py-8 space-y-2">
-              {navLinks.map((link) => (
-                <div key={link.label}>
-                  <Link
-                    href={link.href}
-                    onClick={() => setMobileOpen(false)}
-                    className="block py-4 text-xl font-bold text-white border-b border-white/10 hover:text-brand-red transition-colors uppercase tracking-wide"
-                  >
-                    {link.label}
-                  </Link>
-                  {link.children && (
-                    <div className="pl-4 mt-2 space-y-1">
-                      {link.children.map((child) => (
-                        <Link
-                          key={child.href}
-                          href={child.href}
-                          onClick={() => setMobileOpen(false)}
-                          className="block py-2 text-sm text-gray-400 hover:text-brand-red transition-colors"
-                        >
-                          {child.label}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
+            <nav className="flex-1">
+              {navLinks.map((link, i) => (
+                <div key={link.href} className="overflow-hidden border-b border-black/10">
+                  <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ delay: 0.25 + i * 0.06, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
+                    <Link href={link.href} className="flex items-baseline justify-between py-4">
+                      <span className={`font-display text-4xl leading-none ${isActive(link.href) ? 'text-brand-red' : 'text-[#111111]'} font-semibold tracking-[-0.035em]`}>{link.label}</span>
+                      <span className="text-xs text-black/30">0{i + 1}</span>
+                    </Link>
+                  </motion.div>
                 </div>
               ))}
-              <div className="pt-8">
-                <Link href="/contact" onClick={() => setMobileOpen(false)} className="btn-primary w-full justify-center">
-                  Get a Free Quote
-                </Link>
-              </div>
-            </div>
+            </nav>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }} className="space-y-2 text-sm text-[#555]">
+              <a href="tel:+233502210601" className="block">+233 502 210 601</a>
+              <a href="mailto:info@mregh.com" className="block">info@mregh.com</a>
+              <Link href="/contact" className="mt-4 inline-flex items-center gap-2 rounded-full bg-brand-red px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-white">
+                Get Quote <ArrowUpRight size={14} />
+              </Link>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

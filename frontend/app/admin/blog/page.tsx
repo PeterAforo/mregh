@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Plus, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { adminApi } from '@/lib/api';
 
 export default function AdminBlog() {
@@ -13,33 +15,35 @@ export default function AdminBlog() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-black font-display text-white">Blog Posts</h2>
-        <Link href="/admin/blog/new" className="flex items-center gap-2 bg-brand-red text-white px-4 py-2 text-sm font-semibold hover:bg-red-700 transition-colors"><Plus size={16} /> Add Post</Link>
+        <h2 className="text-xl font-black font-display text-charcoal">Blog Posts</h2>
+        <Button asChild className="btn-primary">
+          <Link href="/admin/blog/new"><Plus size={16} /> Add Post</Link>
+        </Button>
       </div>
-      <div className="bg-dark-100 border border-white/5">
+      <Card className="bg-white border-slate-200">
         {loading ? <div className="flex items-center justify-center py-16"><Loader2 size={32} className="text-brand-red animate-spin" /></div> : (
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead><tr className="border-b border-white/5">{['Title', 'Category', 'Author', 'Status', 'Actions'].map(h => <th key={h} className="text-left px-6 py-4 text-gray-500 text-xs uppercase">{h}</th>)}</tr></thead>
+              <thead><tr className="border-b border-slate-200">{['Title', 'Category', 'Author', 'Status', 'Actions'].map(h => <th key={h} className="text-left px-6 py-4 text-slate-500 text-xs uppercase">{h}</th>)}</tr></thead>
               <tbody>
                 {data.map(row => (
-                  <tr key={row.id} className="border-b border-white/5 last:border-0 hover:bg-white/2">
-                    <td className="px-6 py-4 text-white text-sm font-medium max-w-xs truncate">{row.title}</td>
-                    <td className="px-6 py-4 text-gray-400 text-sm">{row.category}</td>
-                    <td className="px-6 py-4 text-gray-400 text-sm">{row.author}</td>
-                    <td className="px-6 py-4"><span className={`text-xs font-bold uppercase px-2 py-1 ${row.published ? 'bg-green-900/30 text-green-400' : 'bg-gray-800 text-gray-500'}`}>{row.published ? 'Published' : 'Draft'}</span></td>
+                  <tr key={row.id} className="border-b border-slate-200 last:border-0 hover:bg-slate-50">
+                    <td className="px-6 py-4 text-charcoal text-sm font-medium max-w-xs truncate">{row.title}</td>
+                    <td className="px-6 py-4 text-slate-600 text-sm">{row.category}</td>
+                    <td className="px-6 py-4 text-slate-600 text-sm">{row.author}</td>
+                    <td className="px-6 py-4"><span className={`text-xs font-bold uppercase px-2 py-1 rounded ${row.published ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-500'}`}>{row.published ? 'Published' : 'Draft'}</span></td>
                     <td className="px-6 py-4"><div className="flex gap-2">
-                      <Link href={`/admin/blog/${row.id}`} className="w-8 h-8 bg-dark-200 hover:bg-brand-red/20 flex items-center justify-center text-gray-400 hover:text-brand-red transition-colors"><Pencil size={14} /></Link>
-                      <button onClick={() => del(row.id)} className="w-8 h-8 bg-dark-200 hover:bg-red-900/30 flex items-center justify-center text-gray-400 hover:text-red-400 transition-colors"><Trash2 size={14} /></button>
+                      <Link href={`/admin/blog/${row.id}`} className="w-8 h-8 bg-slate-50 border border-slate-200 hover:bg-brand-red hover:border-brand-red hover:text-white flex items-center justify-center text-slate-600 transition-colors rounded-md"><Pencil size={14} /></Link>
+                      <button onClick={() => del(row.id)} className="w-8 h-8 bg-slate-50 border border-slate-200 hover:bg-red-50 hover:border-red-200 hover:text-red-600 flex items-center justify-center text-slate-600 transition-colors rounded-md"><Trash2 size={14} /></button>
                     </div></td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {data.length === 0 && <div className="text-center py-16 text-gray-500">No posts yet.</div>}
+            {data.length === 0 && <div className="text-center py-16 text-slate-500">No posts yet.</div>}
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

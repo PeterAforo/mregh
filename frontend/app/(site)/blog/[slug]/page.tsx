@@ -1,7 +1,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Calendar, User, Clock, ArrowLeft, Tag } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import PageHero from '@/components/site/page/PageHero';
 
 const posts: Record<string, any> = {
   'sustainable-construction-ghana': {
@@ -142,58 +143,64 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const api = await fetchApiPost(slug);
   const post = api || posts[slug] || fallbackPost;
 
+  // escape any HTML in the stored text, then turn **bold** into <strong>
+  const inline = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-[#111]">$1</strong>');
+
   return (
-    <div className="pt-20">
-      {/* Hero */}
-      <section className="relative h-72 sm:h-96 overflow-hidden">
-        <Image src={post.image} alt={post.title} fill sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/20" />
-        <div className="absolute inset-0 flex items-end">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 w-full">
-            <span className="inline-block bg-brand-red text-white text-xs font-bold uppercase tracking-wider px-3 py-1 mb-4">{post.category}</span>
-            <h1 className="text-3xl sm:text-5xl font-black font-display text-white leading-tight">{post.title}</h1>
-          </div>
+    <>
+      <PageHero
+        eyebrow={post.category}
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'Blog', href: '/blog' }, { label: post.category }]}
+        lines={[post.title]}
+        image={post.image}
+        imageAlt={post.title}
+      >
+        <div className="flex flex-wrap items-center gap-3 text-[15px] text-[#666]">
+          <span className="font-semibold text-[#111]">{post.author}</span>
+          {post.date && (<><span className="h-1 w-1 rounded-full bg-brand-red" /><span>{post.date}</span></>)}
+          <span className="h-1 w-1 rounded-full bg-brand-red" />
+          <span>{post.readTime}</span>
         </div>
-      </section>
+      </PageHero>
 
-      {/* Meta */}
-      <div className="bg-dark-200 border-b border-white/5">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center gap-6 text-sm text-gray-400">
-          <span className="flex items-center gap-2"><User size={14} className="text-brand-red" />{post.author}</span>
-          {post.date && <span className="flex items-center gap-2"><Calendar size={14} className="text-brand-red" />{post.date}</span>}
-          <span className="flex items-center gap-2"><Clock size={14} className="text-brand-red" />{post.readTime}</span>
-          <span className="flex items-center gap-2"><Tag size={14} className="text-brand-red" />{post.category}</span>
-        </div>
-      </div>
-
-      {/* Content */}
-      <section className="section-padding bg-dark-100">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="text-gray-300 text-xl leading-relaxed mb-10 border-l-4 border-brand-red pl-6 italic">{post.excerpt}</p>
-          <div className="prose prose-invert prose-lg max-w-none">
+      <article className="bg-[#FAF8F5] py-20 lg:py-28">
+        <div className="mx-auto max-w-[46rem] px-6 sm:px-8">
+          {post.excerpt && (
+            <p className="mb-12 font-display text-[clamp(1.4rem,2.4vw,1.9rem)] font-medium !leading-[1.35] tracking-[-0.02em] text-[#111]">{post.excerpt}</p>
+          )}
+          <div className="text-[18px] !leading-[1.85] text-[#3d3d3d]">
             {post.content.split('\n\n').map((para: string, i: number) => {
-              if (para.startsWith('**') && para.endsWith('**') && !para.slice(2).includes('**')) {
-                return <h2 key={i} className="text-2xl font-black font-display text-white mt-10 mb-4">{para.replace(/\*\*/g, '')}</h2>;
-              }
-              if (para.startsWith('**')) {
-                return <p key={i} className="text-gray-300 leading-relaxed mb-6" dangerouslySetInnerHTML={{ __html: para.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>') }} />;
+              if (para.startsWith('**') && para.endsWith('**') && !para.slice(2, -2).includes('**')) {
+                return <h2 key={i} className="mb-5 mt-14 font-display text-[1.9rem] font-semibold tracking-[-0.03em] !text-[#111]">{para.replace(/\*\*/g, '')}</h2>;
               }
               if (para.match(/^\d\./)) {
                 const lines = para.split('\n');
-                return <ol key={i} className="list-decimal list-inside space-y-3 mb-6 text-gray-300">{lines.map((l, j) => <li key={j} dangerouslySetInnerHTML={{ __html: l.replace(/^\d+\.\s/, '').replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>') }} />)}</ol>;
+                return (
+                  <ol key={i} className="mb-8 space-y-4">
+                    {lines.map((l, j) => (
+                      <li key={j} className="flex gap-4">
+                        <span className="mt-1 font-display text-[15px] font-semibold text-brand-red">{String(j + 1).padStart(2, '0')}</span>
+                        <span dangerouslySetInnerHTML={{ __html: inline(l.replace(/^\d+\.\s/, '')) }} />
+                      </li>
+                    ))}
+                  </ol>
+                );
               }
-              return <p key={i} className="text-gray-300 leading-relaxed mb-6">{para}</p>;
+              return <p key={i} className="mb-7" dangerouslySetInnerHTML={{ __html: inline(para) }} />;
             })}
           </div>
 
-          <div className="mt-12 pt-8 border-t border-white/10 flex items-center justify-between">
-            <Link href="/blog" className="flex items-center gap-2 text-brand-red hover:text-red-400 font-semibold transition-colors">
-              <ArrowLeft size={18} /> Back to Blog
+          <div className="mt-16 flex flex-col items-start justify-between gap-6 border-t border-black/10 pt-10 sm:flex-row sm:items-center">
+            <Link href="/blog" className="group inline-flex items-center gap-3 text-[16px] font-semibold text-[#111]">
+              <span className="grid h-12 w-12 place-items-center rounded-full border border-black/15 transition-colors group-hover:border-[#111]"><ArrowLeft size={18} /></span>
+              All articles
             </Link>
-            <Link href="/contact" className="btn-primary">Get In Touch</Link>
+            <Link href="/contact" className="group inline-flex items-center gap-3 rounded-full bg-brand-red px-7 py-4 text-[15px] font-semibold text-white transition-colors hover:bg-[#111]">
+              Talk to our team <ArrowRight size={17} className="transition-transform duration-300 group-hover:translate-x-1" />
+            </Link>
           </div>
         </div>
-      </section>
-    </div>
+      </article>
+    </>
   );
 }

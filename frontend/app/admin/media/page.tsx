@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState, useRef } from 'react';
 import { Upload, Trash2, Loader2, Copy, Check, Image as ImageIcon } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { adminApi } from '@/lib/api';
 
 export default function AdminMedia() {
@@ -34,26 +36,25 @@ export default function AdminMedia() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-black font-display text-white">Media Library</h2>
-        <button onClick={() => inputRef.current?.click()} disabled={uploading}
-          className="flex items-center gap-2 bg-brand-red text-white px-4 py-2 text-sm font-semibold hover:bg-red-700 transition-colors disabled:opacity-70">
+        <h2 className="text-xl font-black font-display text-charcoal">Media Library</h2>
+        <Button onClick={() => inputRef.current?.click()} disabled={uploading} className="btn-primary">
           {uploading ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
           {uploading ? 'Uploading...' : 'Upload Files'}
-        </button>
+        </Button>
         <input ref={inputRef} type="file" multiple accept="image/*" className="hidden" onChange={handleUpload} />
       </div>
 
       {loading ? (
         <div className="flex items-center justify-center py-16"><Loader2 size={32} className="text-brand-red animate-spin" /></div>
       ) : media.length === 0 ? (
-        <div className="bg-dark-100 border border-white/5 border-dashed py-16 text-center">
-          <ImageIcon size={40} className="text-gray-600 mx-auto mb-3" />
-          <p className="text-gray-500 text-sm">No media files yet. Upload some images.</p>
-        </div>
+        <Card className="bg-white border-slate-200 border-dashed py-16 text-center">
+          <ImageIcon size={40} className="text-slate-400 mx-auto mb-3" />
+          <p className="text-slate-500 text-sm">No media files yet. Upload some images.</p>
+        </Card>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {media.map((file) => (
-            <div key={file.id} className="bg-dark-100 border border-white/5 overflow-hidden group relative">
+            <div key={file.id} className="bg-white border border-slate-200 rounded-lg overflow-hidden group relative">
               <div className="aspect-square relative">
                 <img src={file.url} alt={file.filename} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
@@ -66,7 +67,7 @@ export default function AdminMedia() {
                 </div>
               </div>
               <div className="p-2">
-                <p className="text-gray-400 text-xs truncate">{file.filename}</p>
+                <p className="text-slate-600 text-xs truncate">{file.filename}</p>
               </div>
             </div>
           ))}

@@ -1,10 +1,4 @@
-import Hero from '@/components/site/Hero';
-import ServicesSection from '@/components/site/ServicesSection';
-import AboutSection from '@/components/site/AboutSection';
-import ProjectsSection from '@/components/site/ProjectsSection';
-import TestimonialsSection from '@/components/site/TestimonialsSection';
-import TeamSection from '@/components/site/TeamSection';
-import BlogSection from '@/components/site/BlogSection';
+import PremiumHome from '@/components/site/home/PremiumHome';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -13,15 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  return (
-    <>
-      <Hero />
-      <ServicesSection />
-      <AboutSection />
-      <ProjectsSection />
-      <TestimonialsSection />
-      <TeamSection />
-      <BlogSection />
-    </>
-  );
+  return <PremiumHome />;
 }

@@ -1,6 +1,5 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  darkMode: ['class'],
   content: [
     './pages/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
@@ -16,18 +15,45 @@ module.exports = {
           black: '#0A0A0A',
           white: '#FFFFFF',
         },
-        dark: {
-          DEFAULT: 'rgb(var(--bg-base) / <alpha-value>)',
-          100: 'rgb(var(--bg-100) / <alpha-value>)',
-          200: 'rgb(var(--bg-200) / <alpha-value>)',
-          300: 'rgb(var(--bg-300) / <alpha-value>)',
-          400: 'rgb(var(--bg-400) / <alpha-value>)',
-          500: 'rgb(var(--bg-500) / <alpha-value>)',
+        navy: {
+          DEFAULT: '#0F1B31',
+          light: '#1A2A44',
+          dark: '#0A1324',
         },
+        slate: {
+          50: '#F9FAFB',
+          100: '#F4F6F8',
+          200: '#E5E7EA',
+          300: '#D1D5DB',
+          400: '#9CA3AF',
+          500: '#6B7280',
+          600: '#4B5563',
+          700: '#374151',
+          800: '#1F2937',
+          900: '#111827',
+        },
+        charcoal: {
+          DEFAULT: '#1A1A1A',
+          light: '#333333',
+          muted: '#6B7280',
+        },
+        accent: {
+          DEFAULT: '#2563EB',
+          light: '#3B82F6',
+          dark: '#1D4ED8',
+        },
+        muted: {
+          DEFAULT: '#F4F6F8',
+          foreground: '#6B7280',
+        },
+        border: '#E5E7EA',
       },
       fontFamily: {
-        sans: ['var(--font-inter)', 'sans-serif'],
-        display: ['var(--font-montserrat)', 'sans-serif'],
+        sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
+        body: ['var(--font-body)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'system-ui', 'sans-serif'],
+        heading: ['var(--font-display)', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-serif)', 'Georgia', 'serif'],
       },
       animation: {
         'fade-up': 'fadeUp 0.6s ease forwards',

@@ -1,3 +1,5 @@
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -8,8 +10,16 @@
 :root {
   --brand-red: #CC0000;
   --brand-red-dark: #990000;
-  --font-inter: 'Inter', sans-serif;
-  --font-montserrat: 'Montserrat', sans-serif;
+  /* Typography: Inter Tight (display), Inter (body), Instrument Serif (accents) */
+  --font-display: 'Inter Tight Variable', 'Inter Tight', system-ui, sans-serif;
+  --font-body: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  /* legacy names still referenced by older pages */
+  --font-inter: var(--font-body);
+  --font-montserrat: var(--font-display);
+  --font-poppins: var(--font-body);
+  --font-teko: var(--font-display);
+  --font-playfair: var(--font-serif);
 
   /* Background palette */
   --bg-base: 255 255 255;    /* #FFFFFF */
@@ -27,23 +37,6 @@
 }
 
 /* ============================================================
-   DARK MODE (html.dark)
-   ============================================================ */
-html.dark {
-  --bg-base: 10 10 10;     /* #0A0A0A */
-  --bg-100:  17 17 17;     /* #111111 */
-  --bg-200:  26 26 26;     /* #1A1A1A */
-  --bg-300:  34 34 34;     /* #222222 */
-  --bg-400:  51 51 51;     /* #333333 */
-  --bg-500:  68 68 68;     /* #444444 */
-
-  --color-text-primary:   255 255 255;   /* #FFFFFF */
-  --color-text-secondary: 160 160 160;   /* #A0A0A0 */
-  --color-text-muted:     102 102 102;   /* #666666 */
-  --color-border:         255 255 255;
-}
-
-/* ============================================================
    BASE RESETS
    ============================================================ */
 * {
@@ -54,57 +47,99 @@ html.dark {
 
 html {
   scroll-behavior: smooth;
+  font-size: 106.25%; /* 17px base: larger, more readable text */
+}
+
+/* Lenis smooth scroll */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* Custom cursor (desktop only, added by components/motion/Cursor) */
+@media (pointer: fine) {
+  html.has-custom-cursor, html.has-custom-cursor * { cursor: none !important; }
+}
+
+/* Outlined display text */
+.text-stroke {
+  color: transparent;
+  -webkit-text-stroke: 1.5px #CC0000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
 
 body {
   background-color: rgb(var(--bg-base));
-  color: rgb(var(--color-text-primary));
-  font-family: 'Inter', sans-serif;
+  color: #4a4a4a;
+  font-family: var(--font-body);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.7;
+  font-feature-settings: 'ss01', 'cv11';
   overflow-x: hidden;
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 /* ============================================================
-   LIGHT MODE — override Tailwind hardcoded colour classes
+   ARCHO TYPOGRAPHY PROFILES
    ============================================================ */
-html:not(.dark) .text-white    { color: #111111 !important; }
-html:not(.dark) .text-gray-100 { color: #1a1a1a !important; }
-html:not(.dark) .text-gray-200 { color: #2d2d2d !important; }
-html:not(.dark) .text-gray-300 { color: #444444 !important; }
-html:not(.dark) .text-gray-400 { color: #555555 !important; }
-html:not(.dark) .text-gray-500 { color: #777777 !important; }
-html:not(.dark) .text-gray-600 { color: #888888 !important; }
-
-/* borders */
-html:not(.dark) [class*="border-white\\/"] { border-color: rgba(0,0,0,0.10) !important; }
-html:not(.dark) [class*="divide-white"]    { --tw-divide-opacity: 0.08; border-color: rgba(0,0,0,0.08) !important; }
-
-/* subtle overlays that sit inside image sections — keep dark */
-html:not(.dark) .bg-dark-200.border { background-color: rgb(var(--bg-200)) !important; }
-
-/* card inner text stays readable */
-html:not(.dark) .text-gradient {
-  background: linear-gradient(135deg, #CC0000, #FF4444);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-style: normal;
+  color: #222222;
+  line-height: 1.25;
 }
 
-/* Navbar: when scrolled background colour respects theme via CSS var - ok already */
-/* Force Navbar text in light mode */
-html:not(.dark) nav .text-white { color: #111111 !important; }
-html:not(.dark) nav .text-gray-400 { color: #555555 !important; }
-html:not(.dark) nav .text-gray-300 { color: #666666 !important; }
+h1 { font-size: 55px; line-height: 65px; }
+h2 { font-size: 40px; line-height: 50px; }
+h3 { font-size: 32px; line-height: 42px; }
+h4 { font-size: 26px; line-height: 36px; }
 
-/* scrollbar adapts */
-html:not(.dark) ::-webkit-scrollbar-track { background: #f0f0f0; }
+h5, h6 {
+  font-family: var(--font-body);
+  font-weight: 600;
+  color: #222222;
+}
+
+h5 { font-size: 18px; line-height: 28px; }
+h6 { font-size: 14px; line-height: 24px; }
+
+@media (max-width: 768px) {
+  h1 { font-size: 40px; line-height: 50px; }
+  h2 { font-size: 32px; line-height: 42px; }
+  h3 { font-size: 26px; line-height: 36px; }
+}
+
+p {
+  font-family: var(--font-body);
+  font-weight: 400;
+}
+
+blockquote, .font-quote {
+  font-family: var(--font-serif);
+}
+
+/* Serif italic accent word inside headings */
+.accent-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #111;
+  background: #F2EEE8;
 }
 ::-webkit-scrollbar-thumb {
   background: #CC0000;
@@ -198,15 +233,19 @@ html:not(.dark) ::-webkit-scrollbar-track { background: #f0f0f0; }
 
 /* Button base */
 .btn-primary {
-  @apply inline-flex items-center gap-2 bg-brand-red text-white px-8 py-4 font-semibold uppercase tracking-wider text-sm transition-all duration-300 hover:bg-brand-red-dark;
+  @apply inline-flex items-center gap-2 bg-brand-red text-white px-8 py-4 font-semibold uppercase tracking-wider text-sm rounded-lg transition-all duration-300 hover:bg-brand-red-dark hover:shadow-md;
 }
 
 .btn-outline {
-  @apply inline-flex items-center gap-2 border-2 border-brand-red text-brand-red px-8 py-4 font-semibold uppercase tracking-wider text-sm transition-all duration-300 hover:bg-brand-red hover:text-white;
+  @apply inline-flex items-center gap-2 border-2 border-brand-red text-brand-red px-8 py-4 font-semibold uppercase tracking-wider text-sm rounded-lg transition-all duration-300 hover:bg-brand-red hover:text-white;
 }
 
 .btn-white {
-  @apply inline-flex items-center gap-2 bg-white text-brand-black px-8 py-4 font-semibold uppercase tracking-wider text-sm transition-all duration-300 hover:bg-gray-100;
+  @apply inline-flex items-center gap-2 bg-white text-navy px-8 py-4 font-semibold uppercase tracking-wider text-sm rounded-lg transition-all duration-300 hover:bg-slate-100;
+}
+
+.btn-outline-white {
+  @apply inline-flex items-center gap-2 border border-white text-white px-8 py-4 font-semibold uppercase tracking-wider text-sm rounded-lg transition-all duration-300 hover:bg-white hover:text-navy;
 }
 
 /* Swiper customization */
@@ -225,4 +264,118 @@ html:not(.dark) ::-webkit-scrollbar-track { background: #f0f0f0; }
 @keyframes loading-bar {
   0% { width: 0%; }
   100% { width: 100%; }
+}
+
+@layer base {
+  .theme {
+    --font-heading: var(--font-sans);
+    --font-sans: var(--font-sans);
+  }
+  :root {
+    --background: #FAF8F5;
+    --foreground: #1a1a1a;
+    --card: #ffffff;
+    --card-foreground: #1a1a1a;
+    --popover: #ffffff;
+    --popover-foreground: #1a1a1a;
+    --primary: #CC0000;
+    --primary-foreground: #ffffff;
+    --secondary: #F4F6F8;
+    --secondary-foreground: #1a1a1a;
+    --muted: #F4F6F8;
+    --muted-foreground: #6B7280;
+    --accent: #0F1B31;
+    --accent-foreground: #ffffff;
+    --destructive: #dc2626;
+    --border: #E5E7EA;
+    --input: #E5E7EA;
+    --ring: #CC0000;
+    --chart-1: #CC0000;
+    --chart-2: #0F1B31;
+    --chart-3: #2563EB;
+    --chart-4: #6B7280;
+    --chart-5: #F4F6F8;
+    --radius: 0.75rem;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #1a1a1a;
+    --sidebar-primary: #CC0000;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #F4F6F8;
+    --sidebar-accent-foreground: #1a1a1a;
+    --sidebar-border: #E5E7EA;
+    --sidebar-ring: #CC0000;
+  }
+  * {
+    @apply border-border;
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+  html {
+    @apply font-sans;
+  }
+}
+/* 360° hero hotspots */
+.pano-hotspot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: -14px 0 0 -14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  transition: opacity 0.3s ease;
+  will-change: transform;
+}
+.pano-hotspot__dot {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.25);
+  border: 2px solid #fff;
+  backdrop-filter: blur(6px);
+  flex-shrink: 0;
+}
+.pano-hotspot__dot::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 9999px;
+  background: #cc0000;
+}
+.pano-hotspot__dot::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  animation: pano-pulse 2s ease-out infinite;
+}
+.pano-hotspot__label {
+  white-space: nowrap;
+  border-radius: 9999px;
+  background: rgba(17, 17, 17, 0.6);
+  backdrop-filter: blur(8px);
+  padding: 0.45rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background 0.25s ease;
+}
+.pano-hotspot:hover .pano-hotspot__label,
+.pano-hotspot:focus-visible .pano-hotspot__label {
+  background: #cc0000;
+}
+@keyframes pano-pulse {
+  0% { transform: scale(0.7); opacity: 1; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pano-hotspot__dot::before { animation: none; }
 }

@@ -1,8 +1,9 @@
-import Image from 'next/image';
-import Link from 'next/link';
 import type { Metadata } from 'next';
-import { DraftingCompass, Sofa, Home, Building2, HardHat, Hammer, Landmark, ClipboardList, Armchair, Factory, ArrowRight } from 'lucide-react';
+import { DraftingCompass, Sofa, Home, Building2, HardHat, Hammer, Landmark, ClipboardList, Armchair, Factory } from 'lucide-react';
 import { resolveImageUrl } from '@/lib/imageUrl';
+import PageHero from '@/components/site/page/PageHero';
+import ServicesIndex, { type ServiceItem } from '@/components/site/page/ServicesIndex';
+import { ProcessSection } from '@/components/site/home/MoreSections';
 
 export const metadata: Metadata = {
   title: 'Our Services',
@@ -57,78 +58,24 @@ async function getServices() {
 
 export default async function ServicesPage() {
   const apiServices = await getServices();
-  const services = apiServices || STATIC_SERVICES;
+  const source: any[] = apiServices || STATIC_SERVICES;
+  // icons are not passed to the client list; every service gets a photo
+  const services: ServiceItem[] = source.map((s, i) => ({
+    title: s.title,
+    slug: s.slug,
+    description: s.description,
+    features: s.features ?? [],
+    image: s.image || `https://images.unsplash.com/photo-${STATIC_IMAGES[i % STATIC_IMAGES.length]}?w=1400&q=80`,
+  }));
   return (
-    <div className="pt-20">
-      {/* Hero */}
-      <section className="relative h-80 overflow-hidden">
-        <Image src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1920&q=80" alt="Our Services" fill sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/90 to-black/60" />
-        <div className="absolute left-0 top-0 bottom-0 w-1 bg-brand-red" />
-        <div className="relative h-full flex items-center">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="h-px w-12 bg-brand-red" />
-              <span className="text-brand-red text-sm font-semibold uppercase tracking-widest">What We Offer</span>
-            </div>
-            <h1 className="text-5xl sm:text-6xl font-black font-display text-white">Our Services</h1>
-            <p className="text-gray-300 mt-4 max-w-xl text-lg">Comprehensive construction and real estate solutions for every need.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Services List */}
-      <section className="section-padding bg-dark-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-24">
-          {services.map((service: any, i: number) => {
-            const Icon = service.icon;
-            const imgSrc = (service as any).image || `https://images.unsplash.com/photo-${STATIC_IMAGES[i % STATIC_IMAGES.length]}?w=800&q=80`;
-            return (
-              <div key={service.slug} className={`grid lg:grid-cols-2 gap-12 items-start ${i % 2 !== 0 ? 'lg:flex-row-reverse' : ''}`} id={service.slug}>
-                <div className={i % 2 !== 0 ? 'lg:order-2' : ''}>
-                  <div className="w-16 h-16 bg-brand-red/10 border border-brand-red/30 flex items-center justify-center mb-6">
-                    <Icon size={30} className="text-brand-red" />
-                  </div>
-                  <h2 className="text-3xl sm:text-4xl font-black font-display text-white mb-4">{service.title}</h2>
-                  <p className="text-gray-400 leading-relaxed mb-8 text-lg">{service.description}</p>
-                  {service.features.length > 0 && (
-                    <div className="grid grid-cols-2 gap-3 mb-8">
-                      {service.features.map((f: string) => (
-                        <div key={f} className="flex items-center gap-2 text-gray-300 text-sm">
-                          <div className="w-1.5 h-1.5 bg-brand-red rounded-full flex-shrink-0" />
-                          {f}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <Link href="/contact" className="btn-primary inline-flex">
-                    Get a Quote <ArrowRight size={16} />
-                  </Link>
-                </div>
-                <div className={`relative h-80 lg:h-96 overflow-hidden ${i % 2 !== 0 ? 'lg:order-1' : ''}`}>
-                  <Image
-                    src={imgSrc}
-                    alt={service.title}
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                    className="object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-dark-100/50 to-transparent" />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="py-24 bg-brand-red">
-        <div className="max-w-4xl mx-auto px-4 text-center">
-          <h2 className="text-4xl font-black font-display text-white mb-4">Ready to Start Your Project?</h2>
-          <p className="text-red-100 text-lg mb-8">Contact us today for a free consultation and quote.</p>
-          <Link href="/contact" className="btn-white inline-flex">Get Free Consultation <ArrowRight size={18} /></Link>
-        </div>
-      </section>
-    </div>
+    <>
+      <PageHero
+        eyebrow="Services"
+        lines={['Everything to', '*build* it, under', 'one roof']}
+        intro="Architecture, construction, engineering, interiors and joinery from one team, so your project moves from idea to handover without gaps between contractors."
+      />
+      <ServicesIndex services={services} />
+      <ProcessSection />
+    </>
   );
 }

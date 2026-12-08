@@ -2,9 +2,8 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Calendar, User, ArrowRight, Tag } from 'lucide-react';
-
-const categories = ['All', 'Architecture', 'Interior Design', 'Construction', 'Civil Engineering', 'Real Estate', 'Sustainability', 'News'];
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
+import { ArrowUpRight } from 'lucide-react';
 
 interface Post {
   title: string;
@@ -17,72 +16,83 @@ interface Post {
   readTime: string;
 }
 
+/* Featured latest article + filterable grid. Categories come from the posts themselves. */
 export default function BlogPostsGrid({ posts }: { posts: Post[] }) {
-  const [activeCategory, setActiveCategory] = useState('All');
-
-  const filtered = activeCategory === 'All'
-    ? posts
-    : posts.filter(p => p.category === activeCategory);
-
-  const rest = filtered.length > 1 ? filtered.slice(1) : filtered;
+  const categories = ['All', ...Array.from(new Set(posts.map((p) => p.category)))];
+  const [active, setActive] = useState('All');
+  const filtered = active === 'All' ? posts : posts.filter((p) => p.category === active);
+  const [featured, ...rest] = filtered;
 
   return (
     <>
-      <div className="flex flex-wrap gap-3 mb-12">
-        {categories.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setActiveCategory(cat)}
-            className={`px-5 py-2 text-sm font-semibold uppercase tracking-wider border transition-all duration-300 ${
-              activeCategory === cat
-                ? 'bg-brand-red border-brand-red text-white'
-                : 'border-white/10 text-gray-400 hover:border-brand-red hover:text-brand-red'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
-
-      {rest.length === 0 ? (
-        <div className="text-center py-16 text-gray-500">No posts found in this category.</div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {rest.map((post) => (
-            <Link
-              key={post.slug}
-              href={`/blog/${post.slug}`}
-              className="group bg-dark-100 border border-white/5 hover:border-brand-red/30 transition-all duration-500 overflow-hidden flex flex-col"
+      <LayoutGroup>
+        <div className="mb-14 flex flex-wrap gap-2" role="tablist" aria-label="Filter articles">
+          {categories.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="tab"
+              aria-selected={active === c}
+              onClick={() => setActive(c)}
+              className={`relative rounded-full px-5 py-2.5 text-[14px] font-semibold transition-colors ${active === c ? 'text-white' : 'text-[#333] hover:text-[#111]'}`}
             >
-              <div className="relative h-52 overflow-hidden">
-                <Image
-                  src={post.image}
-                  alt={post.title}
-                  fill
-                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  className="object-cover transition-transform duration-700 group-hover:scale-110"
-                />
-                <div className="absolute top-4 left-4">
-                  <span className="bg-brand-red text-white text-xs font-bold uppercase tracking-wider px-3 py-1">{post.category}</span>
-                </div>
-              </div>
-              <div className="p-6 flex flex-col flex-1">
-                <div className="flex items-center gap-4 text-xs text-gray-500 mb-4">
-                  <span className="flex items-center gap-1.5"><Calendar size={12} className="text-brand-red" />{post.date}</span>
-                  <span className="flex items-center gap-1.5"><Tag size={12} className="text-brand-red" />{post.readTime}</span>
-                </div>
-                <h3 className="text-white font-bold text-lg font-display mb-3 group-hover:text-brand-red transition-colors leading-snug flex-shrink-0">{post.title}</h3>
-                <p className="text-gray-400 text-sm leading-relaxed flex-1">{post.excerpt}</p>
-                <div className="flex items-center justify-between mt-5 pt-4 border-t border-white/5">
-                  <span className="text-gray-500 text-xs flex items-center gap-1.5"><User size={12} />{post.author}</span>
-                  <span className="text-brand-red text-xs font-semibold flex items-center gap-1">Read More <ArrowRight size={12} /></span>
-                </div>
-              </div>
-              <div className="h-0.5 w-0 bg-brand-red group-hover:w-full transition-all duration-500" />
-            </Link>
+              {active === c ? (
+                <motion.span layoutId="blog-pill" className="absolute inset-0 rounded-full bg-[#111]" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />
+              ) : (
+                <span className="absolute inset-0 rounded-full border border-black/15" />
+              )}
+              <span className="relative">{c}</span>
+            </button>
           ))}
         </div>
-      )}
+      </LayoutGroup>
+
+      <AnimatePresence mode="wait">
+        <motion.div key={active} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}>
+          {featured && (
+            <Link href={`/blog/${featured.slug}`} className="group grid items-center gap-8 lg:grid-cols-[1.3fr_1fr] lg:gap-14">
+              <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-[#EFEAE2]">
+                <Image src={featured.image} alt={featured.title} fill priority sizes="(max-width: 1024px) 100vw, 60vw" className="object-cover transition-transform [transition-duration:1200ms] group-hover:scale-105" />
+                <span className="absolute left-5 top-5 rounded-full bg-brand-red px-4 py-1.5 text-[13px] font-semibold text-white">Latest</span>
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-3 text-[14px] text-[#777]">
+                  <span className="font-semibold text-brand-red">{featured.category}</span>
+                  <span className="h-1 w-1 rounded-full bg-[#bbb]" />
+                  <span>{featured.date}</span>
+                  <span className="h-1 w-1 rounded-full bg-[#bbb]" />
+                  <span>{featured.readTime}</span>
+                </div>
+                <h2 className="mt-4 font-display text-[clamp(2rem,3.4vw,3rem)] font-semibold !leading-[1.06] tracking-[-0.035em] !text-[#111] transition-colors group-hover:!text-brand-red">{featured.title}</h2>
+                <p className="mt-5 text-[17px] !leading-relaxed text-[#555]">{featured.excerpt}</p>
+                <span className="mt-8 inline-flex items-center gap-2 text-[15px] font-semibold text-[#111]">
+                  Read article <ArrowUpRight size={17} className="text-brand-red transition-transform duration-300 group-hover:rotate-45" />
+                </span>
+              </div>
+            </Link>
+          )}
+
+          {rest.length > 0 && (
+            <div className="mt-20 grid gap-x-6 gap-y-14 border-t border-black/10 pt-16 md:grid-cols-2 lg:grid-cols-3">
+              {rest.map((post, i) => (
+                <motion.div key={post.slug} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.7, delay: (i % 3) * 0.08, ease: [0.16, 1, 0.3, 1] }}>
+                  <Link href={`/blog/${post.slug}`} className="group block">
+                    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#EFEAE2]">
+                      <Image src={post.image} alt={post.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                      <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3.5 py-1.5 text-[13px] font-semibold text-[#111] backdrop-blur">{post.category}</span>
+                    </div>
+                    <div className="mt-5 text-[14px] text-[#777]">{post.date} · {post.readTime}</div>
+                    <h3 className="mt-2 font-display text-[1.5rem] font-semibold !leading-[1.15] tracking-[-0.025em] !text-[#111] transition-colors group-hover:!text-brand-red">{post.title}</h3>
+                    <p className="mt-3 line-clamp-3 text-[16px] !leading-relaxed text-[#5a5a5a]">{post.excerpt}</p>
+                  </Link>
+                </motion.div>
+              ))}
+            </div>
+          )}
+
+          {filtered.length === 0 && <p className="py-16 text-center text-[#666]">No articles in this category yet.</p>}
+        </motion.div>
+      </AnimatePresence>
     </>
   );
 }

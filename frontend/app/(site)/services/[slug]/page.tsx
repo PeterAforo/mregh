@@ -1,7 +1,9 @@
 import Image from 'next/image';
+import PageHero from '@/components/site/page/PageHero';
+import Reveal from '@/components/motion/Reveal';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowLeft, ArrowRight, CheckCircle2, DraftingCompass, Sofa, Home, Building2, HardHat, Hammer, Landmark, ClipboardList, Armchair, Factory } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CheckCircle2, DraftingCompass, Sofa, Home, Building2, HardHat, Hammer, Landmark, ClipboardList, Armchair, Factory } from 'lucide-react';
 
 const iconMap: Record<string, any> = {
   'architectural-design': DraftingCompass,
@@ -62,97 +64,114 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
         process: staticData?.process || [],
       }
     : (staticData || { ...fallback, title: slug.replace(/-/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()) });
-  const Icon = iconMap[slug] || CheckCircle2;
+  const others = Object.entries(services).filter(([k]) => k !== slug).slice(0, 3);
 
   return (
-    <div className="pt-20">
-      {/* Hero */}
-      <section className="relative h-72 sm:h-96 overflow-hidden">
-        <Image src={s.image} alt={s.title} fill sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/95 to-black/60" />
-        <div className="absolute left-0 top-0 bottom-0 w-1 bg-brand-red" />
-        <div className="absolute inset-0 flex items-center">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="w-14 h-14 bg-brand-red flex items-center justify-center mb-6">
-              <Icon size={26} className="text-white" />
-            </div>
-            <h1 className="text-4xl sm:text-6xl font-black font-display text-white leading-tight">{s.title}</h1>
-            {s.tagline && <p className="text-gray-300 text-xl mt-4 max-w-2xl">{s.tagline}</p>}
+    <>
+      <PageHero
+        eyebrow={s.title}
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'Services', href: '/services' }, { label: s.title }]}
+        lines={[s.title]}
+        intro={s.tagline || undefined}
+        image={s.image}
+        imageAlt={s.title}
+      >
+        <Link href="/contact" className="group mt-8 inline-flex items-center gap-3 rounded-full bg-brand-red px-7 py-4 text-[15px] font-semibold text-white transition-colors hover:bg-[#111]">
+          Get a free quote <ArrowRight size={17} className="transition-transform duration-300 group-hover:translate-x-1" />
+        </Link>
+      </PageHero>
+
+      <section className="bg-[#FAF8F5] py-24 lg:py-32">
+        <div className="mx-auto grid max-w-7xl gap-16 px-6 sm:px-8 lg:grid-cols-[1.5fr_1fr] lg:px-12">
+          <div>
+            <Reveal>
+              <h2 className="font-display text-[clamp(1.9rem,3.2vw,2.75rem)] font-semibold tracking-[-0.03em] !text-[#111]">About this service</h2>
+              <p className="mt-6 text-xl !leading-relaxed text-[#3d3d3d]">{s.description}</p>
+            </Reveal>
+
+            {s.features.length > 0 && (
+              <div className="mt-16">
+                <Reveal>
+                  <h2 className="font-display text-[clamp(1.9rem,3.2vw,2.75rem)] font-semibold tracking-[-0.03em] !text-[#111]">What&apos;s included</h2>
+                </Reveal>
+                <div className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-black/10 bg-black/10 sm:grid-cols-2">
+                  {s.features.map((f: string, i: number) => (
+                    <Reveal key={f} delay={(i % 2) * 0.06} y={16} className="h-full">
+                      <div className="flex h-full items-start gap-4 bg-white p-6">
+                        <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-red/10 text-brand-red"><Check size={15} strokeWidth={3} /></span>
+                        <span className="text-[16px] text-[#333]">{f}</span>
+                      </div>
+                    </Reveal>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {s.process.length > 0 && (
+              <div className="mt-16">
+                <Reveal>
+                  <h2 className="font-display text-[clamp(1.9rem,3.2vw,2.75rem)] font-semibold tracking-[-0.03em] !text-[#111]">How we deliver it</h2>
+                </Reveal>
+                <ol className="mt-8">
+                  {s.process.map((step: string, i: number) => (
+                    <Reveal key={step} delay={i * 0.05} y={16}>
+                      <li className="group flex items-center gap-6 border-b border-black/10 py-5">
+                        <span className="font-display text-[15px] font-semibold text-brand-red">{String(i + 1).padStart(2, '0')}</span>
+                        <span className="font-display text-xl font-medium tracking-[-0.02em] text-[#111] transition-transform duration-300 group-hover:translate-x-2 sm:text-2xl">{step}</span>
+                      </li>
+                    </Reveal>
+                  ))}
+                </ol>
+              </div>
+            )}
           </div>
+
+          <aside className="lg:pt-2">
+            <div className="sticky top-28 space-y-5">
+              <div className="rounded-2xl bg-[#111] p-8 text-white">
+                <h3 className="font-display text-2xl font-semibold tracking-[-0.02em] !text-white">Planning a project?</h3>
+                <p className="mt-3 text-[16px] text-white/70">Tell us what you have in mind and we&apos;ll come back with a clear, no-obligation quote.</p>
+                <Link href="/contact" className="group mt-6 inline-flex items-center gap-2 rounded-full bg-brand-red px-6 py-3.5 text-[14px] font-semibold text-white transition-colors hover:bg-white hover:text-[#111]">
+                  Start a conversation <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-1" />
+                </Link>
+                <div className="mt-8 border-t border-white/15 pt-6 text-[15px] text-white/70">
+                  <a href="tel:+233502210601" className="block hover:text-white">+233 502 210 601</a>
+                  <a href="mailto:info@mregh.com" className="mt-1 block hover:text-white">info@mregh.com</a>
+                </div>
+              </div>
+            </div>
+          </aside>
         </div>
       </section>
 
-      <section className="section-padding bg-dark-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-3 gap-12">
-            {/* Main */}
-            <div className="lg:col-span-2 space-y-12">
-              <div>
-                <h2 className="text-2xl font-black font-display text-white mb-4">About This Service</h2>
-                <p className="text-gray-300 text-lg leading-relaxed">{s.description}</p>
-              </div>
-
-              {s.features.length > 0 && (
-                <div>
-                  <h2 className="text-2xl font-black font-display text-white mb-6">What's Included</h2>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    {s.features.map((f: string) => (
-                      <div key={f} className="flex items-start gap-3 bg-dark-200 border border-white/5 p-4">
-                        <CheckCircle2 size={18} className="text-brand-red flex-shrink-0 mt-0.5" />
-                        <span className="text-gray-300 text-sm">{f}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {s.process.length > 0 && (
-                <div>
-                  <h2 className="text-2xl font-black font-display text-white mb-6">Our Process</h2>
-                  <div className="space-y-4">
-                    {s.process.map((step: string, i: number) => (
-                      <div key={step} className="flex items-center gap-4">
-                        <div className="w-10 h-10 bg-brand-red flex items-center justify-center text-white font-black text-sm flex-shrink-0">{i + 1}</div>
-                        <div className="text-gray-300 font-medium">{step}</div>
-                        {i < s.process.length - 1 && <div className="flex-1 h-px bg-white/10" />}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Sidebar */}
-            <div className="space-y-6">
-              <div className="bg-brand-red p-8">
-                <h3 className="text-white font-black text-xl font-display mb-2">Get a Free Quote</h3>
-                <p className="text-red-100 text-sm mb-6">Tell us about your project and we'll provide a detailed, no-obligation quote within 48 hours.</p>
-                <Link href="/contact" className="flex items-center gap-2 bg-white text-brand-red px-5 py-3 font-bold hover:bg-gray-100 transition-colors text-sm">
-                  Start a Conversation <ArrowRight size={14} />
-                </Link>
-              </div>
-              <div className="bg-dark-200 border border-white/5 p-6">
-                <h3 className="text-white font-bold mb-4 text-sm uppercase tracking-wider">Our Other Services</h3>
-                <ul className="space-y-2">
-                  {Object.entries(services).filter(([s]) => s !== slug).slice(0, 5).map(([s, svc]: [string, any]) => (
-                    <li key={s}>
-                      <Link href={`/services/${s}`} className="text-gray-400 hover:text-brand-red text-sm transition-colors flex items-center gap-2">
-                        <ArrowRight size={12} className="text-brand-red" />{svc.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-12 pt-8 border-t border-white/10">
-            <Link href="/services" className="flex items-center gap-2 text-brand-red hover:text-red-400 font-semibold transition-colors">
-              <ArrowLeft size={18} /> Back to All Services
+      <section className="bg-white py-24 lg:py-32">
+        <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <h2 className="font-display text-[clamp(2rem,3.6vw,3.25rem)] font-semibold tracking-[-0.035em] !text-[#111]">
+              Other <span className="accent-serif text-brand-red">services</span>
+            </h2>
+            <Link href="/services" className="group inline-flex items-center gap-2 text-[15px] font-semibold text-[#111]">
+              <ArrowLeft size={16} className="text-brand-red transition-transform duration-300 group-hover:-translate-x-1" /> All services
             </Link>
           </div>
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
+            {others.map(([k, o]: [string, any], i: number) => (
+              <Reveal key={k} delay={i * 0.08} y={30}>
+                <Link href={`/services/${k}`} className="group block">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
+                    <Image src={o.image} alt={o.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <span className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white text-[#111] transition-colors duration-300 group-hover:bg-brand-red group-hover:text-white">
+                      <ArrowUpRight size={18} className="transition-transform duration-300 group-hover:rotate-45" />
+                    </span>
+                  </div>
+                  <h3 className="mt-5 font-display text-2xl font-semibold tracking-[-0.02em] !text-[#111]">{o.title}</h3>
+                  <p className="mt-2 text-[16px] text-[#5a5a5a]">{o.tagline}</p>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
-    </div>
+    </>
   );
 }
