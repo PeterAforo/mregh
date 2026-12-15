@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import Image from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Hand, Smartphone, Glasses, Maximize2, Minimize2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Hand, Smartphone, Glasses, Maximize2, Minimize2, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import SplitHeading from '@/components/motion/SplitHeading';
 import Magnetic from '@/components/motion/Magnetic';
 import Counter from '@/components/motion/Counter';
@@ -17,55 +17,65 @@ import { useContent } from '@/lib/siteContent';
    jump between spaces with on-scene hotspots or the scene chips, and
    step inside with a VR headset where WebXR is available.
 
-   Scenes: drop your own equirectangular 360° photos (2:1, e.g. from an
-   Insta360 or a phone's panorama mode) into /public/panoramas and point
-   `src` at them. Until then, CC0 panoramas from Poly Haven are used,
-   served through the /pano proxy in next.config.mjs.
+   Scenes: add MRE's own equirectangular 360° photos (2:1, e.g. from an
+   Insta360 or a phone's panorama mode) in the admin, stored in
+   /public/panoramas. Until then the hero shows a slideshow of real
+   photos from Ghana (GHANA_PHOTOS below).
    ------------------------------------------------------------------ */
 
 const PanoramaViewer = dynamic(() => import('@/components/three/PanoramaViewer'), { ssr: false });
 
-type Scene = PanoScene & { tag: string; blurb: string; still: string };
-const DEFAULT_SCENES: Scene[] = [
+type Scene = PanoScene & { tag: string; blurb: string; still: string; place: string };
+
+/* Default hero: real photos of Accra and its surroundings (free under the
+   Unsplash License, no attribution required; credits kept here for reference).
+   These show as a slow cross-fading slideshow. When 360° scenes are added in
+   the admin ("360° Hero Scenes"), the interactive 360°/VR tour takes over and
+   these photos become its loading/fallback stills. */
+const GHANA_PHOTOS: Omit<Scene, 'src' | 'hotspots'>[] = [
   {
-    title: 'Commercial district',
-    tag: 'Exterior',
-    blurb: 'Glass-and-steel commercial towers: the kind of landmark projects we design and build.',
-    src: '/pano/potsdamer_platz.jpg',
-    still: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=2000&q=80',
-    hotspots: [{ id: 'to-shell', label: 'Step inside the structure', lon: 25, lat: 6, target: 1 }],
+    // Barnabas Lartey-Odoi Tetteh, unsplash.com/photos/5YdLNHzwux4
+    title: "Accra's rising skyline",
+    tag: 'Skyline',
+    place: 'Accra, Ghana',
+    blurb: 'Cranes over the capital: the city we have been helping to build since 2009.',
+    still: 'https://images.unsplash.com/photo-1718766304636-cb9309953a55?w=2400&q=80&auto=format&fit=crop',
   },
   {
-    title: 'Structure in progress',
-    tag: 'Construction',
-    blurb: 'Open shell, exposed frame: where engineering rigour and site supervision matter most.',
-    src: '/pano/empty_warehouse_01.jpg',
-    still: 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=2000&q=80',
-    hotspots: [
-      { id: 'to-living', label: 'See the finished interior', lon: 20, lat: 6, target: 2 },
-      { id: 'back-ext', label: 'Back outside', lon: 180, lat: 6, target: 0 },
-    ],
+    // Perry Fel, unsplash.com/photos/hf-uJlMfvS4
+    title: 'Commercial landmarks',
+    tag: 'Commercial',
+    place: 'Oxford Street, Osu, Accra',
+    blurb: 'Modern towers on Oxford Street: the kind of landmark projects we design and build.',
+    still: 'https://images.unsplash.com/photo-1669587918361-4b5e71fc9d43?w=2400&q=80&auto=format&fit=crop',
   },
   {
-    title: 'Living space',
-    tag: 'Interior',
-    blurb: 'Light-filled residential interiors, designed and finished by our in-house team.',
-    src: '/pano/lebombo.jpg',
-    still: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=2000&q=80',
-    hotspots: [
-      { id: 'to-hotel', label: 'Visit the hotel suite', lon: 25, lat: 6, target: 3 },
-      { id: 'back-shell', label: 'Back to the structure', lon: 240, lat: 6, target: 1 },
-    ],
+    // Etornam Ahiator, unsplash.com/photos/QRhsaFOAfSo
+    title: 'Neighbourhoods we know',
+    tag: 'Residential',
+    place: 'Community 18, Accra',
+    blurb: 'Homes across Greater Accra, including Community 18, where MRE is based.',
+    still: 'https://images.unsplash.com/photo-1594159667349-2b4b2b911824?w=2400&q=80&auto=format&fit=crop',
   },
   {
-    title: 'Hotel suite',
-    tag: 'Hospitality',
-    blurb: 'Hospitality fit-outs with the detailing and durability guests notice.',
-    src: '/pano/hotel_room.jpg',
-    still: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=2000&q=80',
-    hotspots: [{ id: 'back-start', label: 'Start the tour again', lon: 25, lat: 6, target: 0 }],
+    // Paul Addo, unsplash.com/photos/-BTDA9TKxfg
+    title: 'Land ready for development',
+    tag: 'Development',
+    place: 'Peduase, Aburi Hills',
+    blurb: 'From hillside plots to finished homes: land, design and construction under one roof.',
+    still: 'https://images.unsplash.com/photo-1764222233275-87dc016c11dc?w=2400&q=80&auto=format&fit=crop',
+  },
+  {
+    // Ifeoluwa B., unsplash.com/photos/-CgUhaShACE
+    title: 'Proudly Ghanaian',
+    tag: 'Landmark',
+    place: 'Black Star Square, Accra',
+    blurb: 'Rooted in Ghana and building the country\'s future, one project at a time.',
+    still: 'https://images.unsplash.com/photo-1630386226447-af0a955c1009?w=2400&q=80&auto=format&fit=crop',
   },
 ];
+const DEFAULT_SCENES: Scene[] = GHANA_PHOTOS.map((p) => ({ ...p, src: '' }));
+const SLIDE_MS = 7000;
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 const UPLOADS_BASE = API_BASE.replace('/api', '');
@@ -93,6 +103,7 @@ function useScenes(): Scene[] {
               blurb: d.description || '',
               src: resolvePano(d.image),
               still: DEFAULT_SCENES[i % DEFAULT_SCENES.length].still,
+              place: DEFAULT_SCENES[i % DEFAULT_SCENES.length].place,
               hotspots,
             };
           }),
@@ -154,7 +165,15 @@ export default function HeroSection() {
     setIndex(0);
     setLoaded(false);
   }, [sceneKey]);
-  const showPano = mode === 'pano';
+  const hasPanos = scenes.some((x) => !!x.src);
+  const showPano = mode === 'pano' && hasPanos;
+
+  // photo slideshow: auto-advance while the hero is on screen
+  useEffect(() => {
+    if (showPano || reduced || !active || scenes.length < 2) return;
+    const t = window.setTimeout(() => setIndex((i) => (i + 1) % scenes.length), SLIDE_MS);
+    return () => window.clearTimeout(t);
+  }, [showPano, reduced, active, index, scenes.length]);
 
   return (
     <section
@@ -168,7 +187,7 @@ export default function HeroSection() {
         {(!showPano || !loaded) && (
           <motion.div key={`still-${index}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0">
             <motion.div className="absolute inset-0" initial={{ scale: 1.12 }} animate={{ scale: 1 }} transition={{ duration: 12, ease: 'linear' }}>
-              <Image src={scene.still} alt={scene.title} fill priority sizes="100vw" className="object-cover" />
+              <Image src={scene.still} alt={`${scene.title}, ${scene.place}`} fill priority sizes="100vw" className="object-cover" />
             </motion.div>
           </motion.div>
         )}
@@ -278,6 +297,20 @@ export default function HeroSection() {
           </AnimatePresence>
 
           <div className={`pointer-events-auto flex-wrap items-center gap-2 ${explore ? 'flex' : 'hidden lg:flex'}`}>
+            {!showPano && (
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={scene.place}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.4 }}
+                  className="mr-2 inline-flex h-11 items-center gap-2 rounded-full bg-black/30 px-4 text-[14px] font-medium text-white/90 backdrop-blur-md"
+                >
+                  <MapPin size={15} className="text-brand-red" /> {scene.place}
+                </motion.span>
+              </AnimatePresence>
+            )}
             <button type="button" aria-label="Previous scene" onClick={() => go(index - 1)} className="grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#111]">
               <ChevronLeft size={18} />
             </button>
@@ -288,7 +321,7 @@ export default function HeroSection() {
                   type="button"
                   onClick={() => {
                     go(i);
-                    setExplore(true);
+                    if (showPano) setExplore(true);
                   }}
                   aria-pressed={i === index}
                   className={`rounded-full px-4 py-2 text-[14px] font-semibold transition-colors ${i === index ? 'bg-white text-[#111]' : 'text-white/80 hover:text-white'}`}
