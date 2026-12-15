@@ -10,6 +10,7 @@ import Magnetic from '@/components/motion/Magnetic';
 import Counter from '@/components/motion/Counter';
 import type { PanoramaHandle, PanoScene, Hotspot } from '@/components/three/PanoramaViewer';
 import { useContent } from '@/lib/siteContent';
+import PhotoPan from './PhotoPan';
 
 /* ------------------------------------------------------------------
    Interactive 360° / VR hero.
@@ -154,9 +155,21 @@ export default function HeroSection() {
     return () => io.disconnect();
   }, []);
 
+  const hasPanos = scenes.some((x) => !!x.src);
+  const showPano = mode === 'pano' && hasPanos;
   const go = (i: number) => setIndex((i + scenes.length) % scenes.length);
   const onHotspot = (h: Hotspot) => h.target !== undefined && go(h.target);
-  const enableGyro = async () => setGyroOn((await viewer.current?.enableGyro()) ?? false);
+  const enableGyro = async () => {
+    if (showPano) return setGyroOn((await viewer.current?.enableGyro()) ?? false);
+    if (gyroOn) return setGyroOn(false);
+    const DOE = (window as any).DeviceOrientationEvent;
+    try {
+      if (DOE && typeof DOE.requestPermission === 'function') setGyroOn((await DOE.requestPermission()) === 'granted');
+      else setGyroOn(!!DOE);
+    } catch {
+      setGyroOn(false);
+    }
+  };
 
   const scene = scenes[index] ?? scenes[0];
   const sceneKey = scenes.map((x) => x.src).join('|');
@@ -165,15 +178,12 @@ export default function HeroSection() {
     setIndex(0);
     setLoaded(false);
   }, [sceneKey]);
-  const hasPanos = scenes.some((x) => !!x.src);
-  const showPano = mode === 'pano' && hasPanos;
-
   // photo slideshow: auto-advance while the hero is on screen
   useEffect(() => {
-    if (showPano || reduced || !active || scenes.length < 2) return;
+    if (showPano || reduced || !active || interacted || gyroOn || scenes.length < 2) return;
     const t = window.setTimeout(() => setIndex((i) => (i + 1) % scenes.length), SLIDE_MS);
     return () => window.clearTimeout(t);
-  }, [showPano, reduced, active, index, scenes.length]);
+  }, [showPano, reduced, active, interacted, gyroOn, index, scenes.length]);
 
   return (
     <section
@@ -182,13 +192,28 @@ export default function HeroSection() {
       className="relative h-[100svh] min-h-[640px] overflow-hidden bg-[#1a1a1a]"
       onPointerDown={() => setInteracted(true)}
     >
-      {/* still image: shown while the 360° scene loads, or as the fallback */}
+      {/* photo mode: real Ghana photos you can drag to look around */}
+      {!showPano && mode !== 'pending' && (
+        <AnimatePresence initial={false}>
+          <motion.div key={`pan-${index}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0">
+            <PhotoPan
+              src={scene.still}
+              alt={`${scene.title}, ${scene.place}`}
+              active={active}
+              reducedMotion={reduced}
+              gyro={gyroOn}
+              onInteract={() => setInteracted(true)}
+              priority={index === 0}
+            />
+          </motion.div>
+        </AnimatePresence>
+      )}
+
+      {/* still image: shown while the 360° scene loads */}
       <AnimatePresence initial={false}>
-        {(!showPano || !loaded) && (
+        {(mode === 'pending' || (showPano && !loaded)) && (
           <motion.div key={`still-${index}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0">
-            <motion.div className="absolute inset-0" initial={{ scale: 1.12 }} animate={{ scale: 1 }} transition={{ duration: 12, ease: 'linear' }}>
-              <Image src={scene.still} alt={`${scene.title}, ${scene.place}`} fill priority sizes="100vw" className="object-cover" />
-            </motion.div>
+            <Image src={scene.still} alt={`${scene.title}, ${scene.place}`} fill priority sizes="100vw" className="object-cover" />
           </motion.div>
         )}
       </AnimatePresence>
@@ -259,18 +284,18 @@ export default function HeroSection() {
 
       {/* drag hint */}
       <AnimatePresence>
-        {showPano && loaded && !interacted && !gyroOn && (
+        {(showPano ? loaded : mode === 'still') && !interacted && !gyroOn && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ delay: 1.5 }}
-            className="pointer-events-none absolute left-1/2 top-[22%] z-10 hidden -translate-x-1/2 items-center gap-3 rounded-full bg-black/40 px-5 py-3 text-[14px] font-medium text-white backdrop-blur-md md:flex lg:left-[68%]"
+            className="pointer-events-none absolute left-1/2 top-[18%] z-10 flex -translate-x-1/2 items-center gap-3 rounded-full bg-black/40 px-5 py-3 text-[14px] font-medium text-white backdrop-blur-md md:flex lg:left-[68%]"
           >
             <motion.span animate={{ x: [-6, 6, -6] }} transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}>
               <Hand size={18} />
             </motion.span>
-            Drag to look around
+            {touch ? 'Swipe to look around' : 'Drag to look around'}
           </motion.div>
         )}
       </AnimatePresence>
@@ -334,6 +359,16 @@ export default function HeroSection() {
               <ChevronRight size={18} />
             </button>
 
+            {!showPano && touch && (
+              <button
+                type="button"
+                onClick={enableGyro}
+                aria-pressed={gyroOn}
+                className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-semibold backdrop-blur-md transition-colors ${gyroOn ? 'bg-white text-[#111]' : 'bg-white/15 text-white hover:bg-white hover:text-[#111]'}`}
+              >
+                <Smartphone size={16} /> {gyroOn ? 'Motion on' : 'Use motion'}
+              </button>
+            )}
             {showPano && (
               <>
                 <span className="mx-1 hidden h-6 w-px bg-white/25 sm:block" />
