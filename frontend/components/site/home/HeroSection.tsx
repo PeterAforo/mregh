@@ -20,62 +20,64 @@ import PhotoPan from './PhotoPan';
 
    Scenes: add MRE's own equirectangular 360° photos (2:1, e.g. from an
    Insta360 or a phone's panorama mode) in the admin, stored in
-   /public/panoramas. Until then the hero shows a slideshow of real
-   photos from Ghana (GHANA_PHOTOS below).
+   /public/panoramas. Until then the hero uses the illustrative Ghana
+   scenes in DEFAULT_SCENES below.
    ------------------------------------------------------------------ */
 
 const PanoramaViewer = dynamic(() => import('@/components/three/PanoramaViewer'), { ssr: false });
 
 type Scene = PanoScene & { tag: string; blurb: string; still: string; place: string };
 
-/* Default hero: real photos of Accra and its surroundings (free under the
-   Unsplash License, no attribution required; credits kept here for reference).
-   These show as a slow cross-fading slideshow. When 360° scenes are added in
-   the admin ("360° Hero Scenes"), the interactive 360°/VR tour takes over and
-   these photos become its loading/fallback stills. */
-const GHANA_PHOTOS: Omit<Scene, 'src' | 'hotspots'>[] = [
+/* Default 360° scenes: AI-generated, illustrative Ghana scenes (they are not
+   photos of real MRE projects). Files live in /public/panoramas. Replace them
+   with MRE's own 360° photos in the admin ("360° Hero Scenes") when available.
+   `still` is shown while a scene loads, and as a drag-to-pan photo on devices
+   without WebGL. */
+const pano = (file: string) => `/panoramas/${file}`;
+const DEFAULT_SCENES: Scene[] = [
   {
-    // Barnabas Lartey-Odoi Tetteh, unsplash.com/photos/5YdLNHzwux4
-    title: "Accra's rising skyline",
-    tag: 'Skyline',
+    title: 'Residential street, Accra',
+    tag: 'Exterior',
     place: 'Accra, Ghana',
-    blurb: 'Cranes over the capital: the city we have been helping to build since 2009.',
-    still: 'https://images.unsplash.com/photo-1718766304636-cb9309953a55?w=2400&q=80&auto=format&fit=crop',
+    blurb: 'Modern apartments and offices on a palm-lined street: the kind of projects we design and build.',
+    src: pano('ghana-street.jpg'),
+    still: pano('ghana-street.jpg'),
+    hotspots: [{ id: 'to-site', label: 'Step onto the building site', lon: 25, lat: 4, target: 1 }],
   },
   {
-    // Perry Fel, unsplash.com/photos/hf-uJlMfvS4
-    title: 'Commercial landmarks',
-    tag: 'Commercial',
-    place: 'Oxford Street, Osu, Accra',
-    blurb: 'Modern towers on Oxford Street: the kind of landmark projects we design and build.',
-    still: 'https://images.unsplash.com/photo-1669587918361-4b5e71fc9d43?w=2400&q=80&auto=format&fit=crop',
+    title: 'Structure in progress',
+    tag: 'Construction',
+    place: 'Greater Accra',
+    blurb: 'Concrete frame, blockwork and formwork: where engineering rigour and site supervision matter most.',
+    src: pano('ghana-construction.jpg'),
+    still: pano('ghana-construction.jpg'),
+    hotspots: [
+      { id: 'to-living', label: 'See the finished home', lon: 20, lat: 4, target: 2 },
+      { id: 'back-ext', label: 'Back to the street', lon: 200, lat: 4, target: 0 },
+    ],
   },
   {
-    // Etornam Ahiator, unsplash.com/photos/QRhsaFOAfSo
-    title: 'Neighbourhoods we know',
-    tag: 'Residential',
-    place: 'Community 18, Accra',
-    blurb: 'Homes across Greater Accra, including Community 18, where MRE is based.',
-    still: 'https://images.unsplash.com/photo-1594159667349-2b4b2b911824?w=2400&q=80&auto=format&fit=crop',
+    title: 'Finished living space',
+    tag: 'Interior',
+    place: 'Accra, Ghana',
+    blurb: 'Light-filled family homes with Ghanaian craft and kente accents, finished by our in-house team.',
+    src: pano('ghana-living-room.jpg'),
+    still: pano('ghana-living-room.jpg'),
+    hotspots: [
+      { id: 'to-hotel', label: 'Visit the hotel suite', lon: 25, lat: 4, target: 3 },
+      { id: 'back-site', label: 'Back to the building site', lon: 220, lat: 4, target: 1 },
+    ],
   },
   {
-    // Paul Addo, unsplash.com/photos/-BTDA9TKxfg
-    title: 'Land ready for development',
-    tag: 'Development',
-    place: 'Peduase, Aburi Hills',
-    blurb: 'From hillside plots to finished homes: land, design and construction under one roof.',
-    still: 'https://images.unsplash.com/photo-1764222233275-87dc016c11dc?w=2400&q=80&auto=format&fit=crop',
-  },
-  {
-    // Ifeoluwa B., unsplash.com/photos/-CgUhaShACE
-    title: 'Proudly Ghanaian',
-    tag: 'Landmark',
-    place: 'Black Star Square, Accra',
-    blurb: 'Rooted in Ghana and building the country\'s future, one project at a time.',
-    still: 'https://images.unsplash.com/photo-1630386226447-af0a955c1009?w=2400&q=80&auto=format&fit=crop',
+    title: 'Hotel suite over the city',
+    tag: 'Hospitality',
+    place: 'Accra, Ghana',
+    blurb: 'Hospitality fit-outs with the detailing and durability guests notice.',
+    src: pano('ghana-hotel-suite.jpg'),
+    still: pano('ghana-hotel-suite.jpg'),
+    hotspots: [{ id: 'back-start', label: 'Start the tour again', lon: 25, lat: 4, target: 0 }],
   },
 ];
-const DEFAULT_SCENES: Scene[] = GHANA_PHOTOS.map((p) => ({ ...p, src: '' }));
 const SLIDE_MS = 7000;
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
@@ -318,6 +320,7 @@ export default function HeroSection() {
               </div>
               <h2 className="mt-2 font-display text-[clamp(2rem,4.5vw,3.75rem)] font-semibold !leading-none tracking-[-0.04em] !text-white">{scene.title}</h2>
               <p className="mt-3 text-[16px] text-white/80">{scene.blurb}</p>
+              {scene.src.startsWith('/panoramas/ghana-') && <p className="mt-2 text-[12px] uppercase tracking-[0.16em] text-white/50">Illustrative 360° scene</p>}
             </motion.div>
           </AnimatePresence>
 
