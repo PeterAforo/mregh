@@ -6,3 +6,6 @@ path, for example:  /panoramas/east-legon-villa.jpg
 
 Tip: keep each file under about 5 MB (export at 6000x3000, JPG quality 80)
 so the homepage loads quickly on phones.
+
+The ghana-*.jpg files are AI-generated illustrative scenes used as the
+default hero tour until MRE's own 360° photos are added.

@@ -10,6 +10,7 @@ import Magnetic from '@/components/motion/Magnetic';
 import Counter from '@/components/motion/Counter';
 import type { PanoramaHandle, PanoScene, Hotspot } from '@/components/three/PanoramaViewer';
 import { useContent } from '@/lib/siteContent';
+import PhotoPan from './PhotoPan';
 
 /* ------------------------------------------------------------------
    Interactive 360° / VR hero.
@@ -19,62 +20,64 @@ import { useContent } from '@/lib/siteContent';
 
    Scenes: add MRE's own equirectangular 360° photos (2:1, e.g. from an
    Insta360 or a phone's panorama mode) in the admin, stored in
-   /public/panoramas. Until then the hero shows a slideshow of real
-   photos from Ghana (GHANA_PHOTOS below).
+   /public/panoramas. Until then the hero uses the illustrative Ghana
+   scenes in DEFAULT_SCENES below.
    ------------------------------------------------------------------ */
 
 const PanoramaViewer = dynamic(() => import('@/components/three/PanoramaViewer'), { ssr: false });
 
 type Scene = PanoScene & { tag: string; blurb: string; still: string; place: string };
 
-/* Default hero: real photos of Accra and its surroundings (free under the
-   Unsplash License, no attribution required; credits kept here for reference).
-   These show as a slow cross-fading slideshow. When 360° scenes are added in
-   the admin ("360° Hero Scenes"), the interactive 360°/VR tour takes over and
-   these photos become its loading/fallback stills. */
-const GHANA_PHOTOS: Omit<Scene, 'src' | 'hotspots'>[] = [
+/* Default 360° scenes: AI-generated, illustrative Ghana scenes (they are not
+   photos of real MRE projects). Files live in /public/panoramas. Replace them
+   with MRE's own 360° photos in the admin ("360° Hero Scenes") when available.
+   `still` is shown while a scene loads, and as a drag-to-pan photo on devices
+   without WebGL. */
+const pano = (file: string) => `/panoramas/${file}`;
+const DEFAULT_SCENES: Scene[] = [
   {
-    // Barnabas Lartey-Odoi Tetteh, unsplash.com/photos/5YdLNHzwux4
-    title: "Accra's rising skyline",
-    tag: 'Skyline',
+    title: 'Residential street, Accra',
+    tag: 'Exterior',
     place: 'Accra, Ghana',
-    blurb: 'Cranes over the capital: the city we have been helping to build since 2009.',
-    still: 'https://images.unsplash.com/photo-1718766304636-cb9309953a55?w=2400&q=80&auto=format&fit=crop',
+    blurb: 'Modern apartments and offices on a palm-lined street: the kind of projects we design and build.',
+    src: pano('ghana-street.jpg'),
+    still: pano('ghana-street.jpg'),
+    hotspots: [{ id: 'to-site', label: 'Step onto the building site', lon: 25, lat: 4, target: 1 }],
   },
   {
-    // Perry Fel, unsplash.com/photos/hf-uJlMfvS4
-    title: 'Commercial landmarks',
-    tag: 'Commercial',
-    place: 'Oxford Street, Osu, Accra',
-    blurb: 'Modern towers on Oxford Street: the kind of landmark projects we design and build.',
-    still: 'https://images.unsplash.com/photo-1669587918361-4b5e71fc9d43?w=2400&q=80&auto=format&fit=crop',
+    title: 'Structure in progress',
+    tag: 'Construction',
+    place: 'Greater Accra',
+    blurb: 'Concrete frame, blockwork and formwork: where engineering rigour and site supervision matter most.',
+    src: pano('ghana-construction.jpg'),
+    still: pano('ghana-construction.jpg'),
+    hotspots: [
+      { id: 'to-living', label: 'See the finished home', lon: 20, lat: 4, target: 2 },
+      { id: 'back-ext', label: 'Back to the street', lon: 200, lat: 4, target: 0 },
+    ],
   },
   {
-    // Etornam Ahiator, unsplash.com/photos/QRhsaFOAfSo
-    title: 'Neighbourhoods we know',
-    tag: 'Residential',
-    place: 'Community 18, Accra',
-    blurb: 'Homes across Greater Accra, including Community 18, where MRE is based.',
-    still: 'https://images.unsplash.com/photo-1594159667349-2b4b2b911824?w=2400&q=80&auto=format&fit=crop',
+    title: 'Finished living space',
+    tag: 'Interior',
+    place: 'Accra, Ghana',
+    blurb: 'Light-filled family homes with Ghanaian craft and kente accents, finished by our in-house team.',
+    src: pano('ghana-living-room.jpg'),
+    still: pano('ghana-living-room.jpg'),
+    hotspots: [
+      { id: 'to-hotel', label: 'Visit the hotel suite', lon: 25, lat: 4, target: 3 },
+      { id: 'back-site', label: 'Back to the building site', lon: 220, lat: 4, target: 1 },
+    ],
   },
   {
-    // Paul Addo, unsplash.com/photos/-BTDA9TKxfg
-    title: 'Land ready for development',
-    tag: 'Development',
-    place: 'Peduase, Aburi Hills',
-    blurb: 'From hillside plots to finished homes: land, design and construction under one roof.',
-    still: 'https://images.unsplash.com/photo-1764222233275-87dc016c11dc?w=2400&q=80&auto=format&fit=crop',
-  },
-  {
-    // Ifeoluwa B., unsplash.com/photos/-CgUhaShACE
-    title: 'Proudly Ghanaian',
-    tag: 'Landmark',
-    place: 'Black Star Square, Accra',
-    blurb: 'Rooted in Ghana and building the country\'s future, one project at a time.',
-    still: 'https://images.unsplash.com/photo-1630386226447-af0a955c1009?w=2400&q=80&auto=format&fit=crop',
+    title: 'Hotel suite over the city',
+    tag: 'Hospitality',
+    place: 'Accra, Ghana',
+    blurb: 'Hospitality fit-outs with the detailing and durability guests notice.',
+    src: pano('ghana-hotel-suite.jpg'),
+    still: pano('ghana-hotel-suite.jpg'),
+    hotspots: [{ id: 'back-start', label: 'Start the tour again', lon: 25, lat: 4, target: 0 }],
   },
 ];
-const DEFAULT_SCENES: Scene[] = GHANA_PHOTOS.map((p) => ({ ...p, src: '' }));
 const SLIDE_MS = 7000;
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
@@ -154,9 +157,21 @@ export default function HeroSection() {
     return () => io.disconnect();
   }, []);
 
+  const hasPanos = scenes.some((x) => !!x.src);
+  const showPano = mode === 'pano' && hasPanos;
   const go = (i: number) => setIndex((i + scenes.length) % scenes.length);
   const onHotspot = (h: Hotspot) => h.target !== undefined && go(h.target);
-  const enableGyro = async () => setGyroOn((await viewer.current?.enableGyro()) ?? false);
+  const enableGyro = async () => {
+    if (showPano) return setGyroOn((await viewer.current?.enableGyro()) ?? false);
+    if (gyroOn) return setGyroOn(false);
+    const DOE = (window as any).DeviceOrientationEvent;
+    try {
+      if (DOE && typeof DOE.requestPermission === 'function') setGyroOn((await DOE.requestPermission()) === 'granted');
+      else setGyroOn(!!DOE);
+    } catch {
+      setGyroOn(false);
+    }
+  };
 
   const scene = scenes[index] ?? scenes[0];
   const sceneKey = scenes.map((x) => x.src).join('|');
@@ -165,15 +180,12 @@ export default function HeroSection() {
     setIndex(0);
     setLoaded(false);
   }, [sceneKey]);
-  const hasPanos = scenes.some((x) => !!x.src);
-  const showPano = mode === 'pano' && hasPanos;
-
   // photo slideshow: auto-advance while the hero is on screen
   useEffect(() => {
-    if (showPano || reduced || !active || scenes.length < 2) return;
+    if (showPano || reduced || !active || interacted || gyroOn || scenes.length < 2) return;
     const t = window.setTimeout(() => setIndex((i) => (i + 1) % scenes.length), SLIDE_MS);
     return () => window.clearTimeout(t);
-  }, [showPano, reduced, active, index, scenes.length]);
+  }, [showPano, reduced, active, interacted, gyroOn, index, scenes.length]);
 
   return (
     <section
@@ -182,13 +194,28 @@ export default function HeroSection() {
       className="relative h-[100svh] min-h-[640px] overflow-hidden bg-[#1a1a1a]"
       onPointerDown={() => setInteracted(true)}
     >
-      {/* still image: shown while the 360° scene loads, or as the fallback */}
+      {/* photo mode: real Ghana photos you can drag to look around */}
+      {!showPano && mode !== 'pending' && (
+        <AnimatePresence initial={false}>
+          <motion.div key={`pan-${index}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0">
+            <PhotoPan
+              src={scene.still}
+              alt={`${scene.title}, ${scene.place}`}
+              active={active}
+              reducedMotion={reduced}
+              gyro={gyroOn}
+              onInteract={() => setInteracted(true)}
+              priority={index === 0}
+            />
+          </motion.div>
+        </AnimatePresence>
+      )}
+
+      {/* still image: shown while the 360° scene loads */}
       <AnimatePresence initial={false}>
-        {(!showPano || !loaded) && (
+        {(mode === 'pending' || (showPano && !loaded)) && (
           <motion.div key={`still-${index}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }} className="absolute inset-0">
-            <motion.div className="absolute inset-0" initial={{ scale: 1.12 }} animate={{ scale: 1 }} transition={{ duration: 12, ease: 'linear' }}>
-              <Image src={scene.still} alt={`${scene.title}, ${scene.place}`} fill priority sizes="100vw" className="object-cover" />
-            </motion.div>
+            <Image src={scene.still} alt={`${scene.title}, ${scene.place}`} fill priority sizes="100vw" className="object-cover" />
           </motion.div>
         )}
       </AnimatePresence>
@@ -259,18 +286,18 @@ export default function HeroSection() {
 
       {/* drag hint */}
       <AnimatePresence>
-        {showPano && loaded && !interacted && !gyroOn && (
+        {(showPano ? loaded : mode === 'still') && !interacted && !gyroOn && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ delay: 1.5 }}
-            className="pointer-events-none absolute left-1/2 top-[22%] z-10 hidden -translate-x-1/2 items-center gap-3 rounded-full bg-black/40 px-5 py-3 text-[14px] font-medium text-white backdrop-blur-md md:flex lg:left-[68%]"
+            className="pointer-events-none absolute left-1/2 top-[18%] z-10 flex -translate-x-1/2 items-center gap-3 rounded-full bg-black/40 px-5 py-3 text-[14px] font-medium text-white backdrop-blur-md md:flex lg:left-[68%]"
           >
             <motion.span animate={{ x: [-6, 6, -6] }} transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}>
               <Hand size={18} />
             </motion.span>
-            Drag to look around
+            {touch ? 'Swipe to look around' : 'Drag to look around'}
           </motion.div>
         )}
       </AnimatePresence>
@@ -293,6 +320,7 @@ export default function HeroSection() {
               </div>
               <h2 className="mt-2 font-display text-[clamp(2rem,4.5vw,3.75rem)] font-semibold !leading-none tracking-[-0.04em] !text-white">{scene.title}</h2>
               <p className="mt-3 text-[16px] text-white/80">{scene.blurb}</p>
+              {scene.src.startsWith('/panoramas/ghana-') && <p className="mt-2 text-[12px] uppercase tracking-[0.16em] text-white/50">Illustrative 360° scene</p>}
             </motion.div>
           </AnimatePresence>
 
@@ -334,6 +362,16 @@ export default function HeroSection() {
               <ChevronRight size={18} />
             </button>
 
+            {!showPano && touch && (
+              <button
+                type="button"
+                onClick={enableGyro}
+                aria-pressed={gyroOn}
+                className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-semibold backdrop-blur-md transition-colors ${gyroOn ? 'bg-white text-[#111]' : 'bg-white/15 text-white hover:bg-white hover:text-[#111]'}`}
+              >
+                <Smartphone size={16} /> {gyroOn ? 'Motion on' : 'Use motion'}
+              </button>
+            )}
             {showPano && (
               <>
                 <span className="mx-1 hidden h-6 w-px bg-white/25 sm:block" />
